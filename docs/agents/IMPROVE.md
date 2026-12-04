@@ -18,3 +18,12 @@ Run this after the review fixes and before the merge.
 ## Mistakes seen once
 
 Add one line per mistake at the end: the date and what went wrong.
+
+- 2026-12-04: code that read git's output assumed plain file names, so a change to a
+  file whose name git puts in quotes passed the gate without a review.
+- 2026-12-04: a safety check ran before the step that made it necessary: a test path
+  was checked to be inside the copy before the link to `node_modules` was made.
+- 2026-12-04: two tests stated an unsafe behaviour as the expected one, a refused
+  reproduction ending as a suggestion and a settled critical never being checked again.
+- 2026-12-04: the commit that "fixed" a defect in a test was the same as the base, so
+  the test ran on an empty diff and passed for the wrong reason.

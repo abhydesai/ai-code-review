@@ -12,6 +12,8 @@ Update it in the same change that adds or replaces a choice.
   no third-party code.
 - `uv` to run the core and the tests. It is already the Python tool in
   `docs/agents/CHECKS.md`.
+- `uv_build` to install the `ai-code-review` command. It runs when the package is
+  installed and not when the core runs.
 - OpenRouter for the three reviewers. One key reaches every vendor.
 - The Anthropic API, called directly, for the verifier.
 - GitHub Actions for the wrapper. No service to host.

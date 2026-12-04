@@ -1,10 +1,11 @@
 """Reads a project's review settings from its base commit and fills in the defaults."""
 
-import subprocess
 import tomllib
 from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
+
+from ai_code_review.run_git import is_commit, run_git
 
 SETTINGS_FILE = ".ai-code-review.toml"
 EVIDENCE_KINDS = ("reproduction", "weakened_check")
@@ -32,15 +33,17 @@ class Settings:
     max_suggestions_per_round: int = 15
     max_pre_existing_per_round: int = 5
     excluded_paths: tuple[str, ...] = ()
-    test_commands: tuple[str, ...] = ("uv run pytest", "npx vitest run")
+    # A project's own pytest options can fail a run whose one test passed, for example a
+    # coverage threshold, so the default pytest command sets them aside.
+    test_commands: tuple[str, ...] = ('uv run pytest -o addopts=""', "npx vitest run")
     test_runs_per_model: int = 3
 
 
 def read_settings(checkout: Path, base_commit: str) -> Settings:
     """Return the settings as the base commit has them, so a change cannot edit them."""
-    if _git(checkout, "rev-parse", "--verify", "--quiet", f"{base_commit}^{{commit}}")[0]:
+    if not is_commit(checkout, base_commit):
         raise SettingsError(f"{base_commit} is not a commit in {checkout}")
-    failed, text = _git(checkout, "show", f"{base_commit}:{SETTINGS_FILE}")
+    failed, text = run_git(checkout, "show", f"{base_commit}:{SETTINGS_FILE}")
     return Settings() if failed else parse_settings(text)
 
 
@@ -102,14 +105,3 @@ def _check_values(settings: Settings) -> None:
     )
     if min(counts) < 0:
         raise SettingsError("a count must not be negative")
-
-
-def _git(checkout: Path, *arguments: str) -> tuple[bool, str]:
-    """Run git in the checkout and return whether it failed, and what it printed."""
-    result = subprocess.run(
-        ["git", "-C", str(checkout), *arguments],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return result.returncode != 0, result.stdout

@@ -1,0 +1,271 @@
+"""Tests for calling a model with tools, against made-up server replies."""
+
+import io
+import json
+import urllib.error
+from email.message import Message
+from typing import Any
+
+import pytest
+
+from ai_code_review import models
+from ai_code_review.models import (
+    ANTHROPIC,
+    OPENROUTER,
+    ModelError,
+    Spending,
+    SpendingCapReached,
+    Tool,
+    ask_model,
+    post_json,
+)
+
+ECHO = Tool(
+    "echo",
+    "Say it back.",
+    {"type": "object", "properties": {"text": {"type": "string"}}},
+    lambda arguments: f"you said {arguments.get('text')}",
+)
+
+
+@pytest.fixture(autouse=True)
+def _made_up_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "made-up-openrouter-key")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "made-up-anthropic-key")
+
+
+class Server:
+    """Answers each request with the next made-up reply and keeps what was sent."""
+
+    def __init__(self, *replies: dict[str, Any]) -> None:
+        self.replies = list(replies)
+        self.requests: list[dict[str, Any]] = []
+        self.headers: list[dict[str, str]] = []
+
+    def __call__(
+        self, url: str, headers: dict[str, str], body: dict[str, Any]
+    ) -> dict[str, Any]:
+        self.requests.append(json.loads(json.dumps(body)))
+        self.headers.append(headers)
+        return self.replies.pop(0)
+
+
+def _openrouter(message: dict[str, Any], cost: float = 0.01) -> dict[str, Any]:
+    return {"choices": [{"message": message}], "usage": {"cost": cost}}
+
+
+def _openrouter_tool_call(text: str) -> dict[str, Any]:
+    call = {
+        "id": "call_1",
+        "type": "function",
+        "function": {"name": "echo", "arguments": json.dumps({"text": text})},
+    }
+    return _openrouter({"role": "assistant", "content": None, "tool_calls": [call]})
+
+
+def _anthropic(content: list[dict[str, Any]], stopped: str) -> dict[str, Any]:
+    usage = {"input_tokens": 1_000_000, "output_tokens": 100_000}
+    return {"content": content, "stop_reason": stopped, "usage": usage}
+
+
+def test_an_openrouter_model_gets_its_tool_result_back_and_its_answer_is_returned() -> (
+    None
+):
+    server = Server(
+        _openrouter_tool_call("hello"),
+        _openrouter({"role": "assistant", "content": "done"}, cost=0.02),
+    )
+    spending = Spending(cap_usd=1)
+    answer = ask_model(
+        OPENROUTER, "a/model", "system", "prompt", [ECHO], spending, server
+    )
+    assert answer == "done"
+    sent_back = server.requests[1]["messages"]
+    assert sent_back[0] == {"role": "system", "content": "system"}
+    assert sent_back[2]["tool_calls"][0]["id"] == "call_1"
+    assert sent_back[3] == {
+        "role": "tool",
+        "tool_call_id": "call_1",
+        "content": "you said hello",
+    }
+    assert spending.spent_usd == pytest.approx(0.03)
+    assert spending.spent_by_model_usd == pytest.approx({"a/model": 0.03})
+    assert server.headers[0] == {"authorization": "Bearer made-up-openrouter-key"}
+
+
+def test_an_anthropic_model_gets_its_tool_result_back_with_its_whole_reply() -> None:
+    thinking = {"type": "thinking", "thinking": "", "signature": "made-up"}
+    tool_use = {
+        "type": "tool_use",
+        "id": "toolu_1",
+        "name": "echo",
+        "input": {"text": "x"},
+    }
+    server = Server(
+        _anthropic([thinking, tool_use], "tool_use"),
+        _anthropic([{"type": "text", "text": "done"}], "end_turn"),
+    )
+    spending = Spending(cap_usd=100)
+    answer = ask_model(
+        ANTHROPIC, "claude-opus-5-5", "system", "prompt", [ECHO], spending, server
+    )
+    assert answer == "done"
+    second = server.requests[1]
+    assert second["system"] == "system"
+    assert second["messages"][1] == {"role": "assistant", "content": [thinking, tool_use]}
+    assert second["messages"][2]["content"] == [
+        {"type": "tool_result", "tool_use_id": "toolu_1", "content": "you said x"}
+    ]
+    assert second["tools"][0]["input_schema"] == ECHO.parameters
+    # Two calls, each a million input tokens at $4 and 100,000 output tokens at $20.
+    assert spending.spent_usd == pytest.approx(2 * (4.0 + 2.0))
+
+
+def test_cached_tokens_are_costed_at_their_own_prices() -> None:
+    usage = {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 1_000_000,
+        "cache_read_input_tokens": 1_000_000,
+    }
+    reply = {
+        "content": [{"type": "text", "text": "ok"}],
+        "stop_reason": "end_turn",
+        "usage": usage,
+    }
+    spending = Spending(cap_usd=100)
+    ask_model(ANTHROPIC, "claude-opus-5-5", "s", "p", [], spending, Server(reply))
+    assert spending.spent_usd == pytest.approx(5.0 + 0.2)
+
+
+def test_no_call_is_made_once_the_spending_cap_is_reached() -> None:
+    server = Server(_openrouter_tool_call("hello"), _openrouter({"content": "done"}))
+    spending = Spending(cap_usd=0.01)
+    with pytest.raises(SpendingCapReached):
+        ask_model(OPENROUTER, "a/model", "s", "p", [ECHO], spending, server)
+    assert len(server.requests) == 1
+    assert spending.spent_usd == pytest.approx(0.01)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        {"choices": [{"message": {"content": "an answer with no cost"}}]},
+        {"choices": [{"message": {"content": "x"}}], "usage": {"cost": "free"}},
+        {"error": {"message": "no such model"}},
+        {"choices": [], "usage": {"cost": 0.01}},
+    ],
+)
+def test_an_openrouter_reply_without_an_answer_or_a_cost_is_an_error(
+    reply: dict[str, Any],
+) -> None:
+    with pytest.raises(ModelError):
+        ask_model(OPENROUTER, "a/model", "s", "p", [], Spending(1), Server(reply))
+
+
+@pytest.mark.parametrize("stopped", ["refusal", "max_tokens"])
+def test_an_anthropic_model_that_stops_without_an_answer_is_an_error(
+    stopped: str,
+) -> None:
+    server = Server(_anthropic([{"type": "text", "text": "partial"}], stopped))
+    with pytest.raises(ModelError, match=stopped):
+        ask_model(ANTHROPIC, "claude-opus-5-5", "s", "p", [], Spending(100), server)
+
+
+def test_an_anthropic_model_without_a_known_price_is_refused_before_any_call() -> None:
+    server = Server()
+    with pytest.raises(ModelError, match="no price"):
+        ask_model(ANTHROPIC, "claude-unknown", "s", "p", [], Spending(100), server)
+    assert server.requests == []
+
+
+def test_a_tool_call_the_core_cannot_run_is_answered_and_does_not_end_the_review() -> (
+    None
+):
+    unknown = _openrouter_tool_call("hello")
+    unknown["choices"][0]["message"]["tool_calls"][0]["function"] = {
+        "name": "delete_everything",
+        "arguments": "not json",
+    }
+    server = Server(unknown, _openrouter({"content": "done"}))
+    assert (
+        ask_model(OPENROUTER, "a/model", "s", "p", [ECHO], Spending(1), server) == "done"
+    )
+    assert (
+        "no tool named delete_everything" in server.requests[1]["messages"][3]["content"]
+    )
+
+
+def test_a_model_that_never_stops_calling_tools_is_an_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(models, "MAX_TURNS", 3)
+    server = Server(*[_openrouter_tool_call("again") for _ in range(3)])
+    with pytest.raises(ModelError, match="still calling tools"):
+        ask_model(OPENROUTER, "a/model", "s", "p", [ECHO], Spending(1), server)
+
+
+def test_a_missing_key_is_an_error_that_names_the_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("OPENROUTER_API_KEY")
+    monkeypatch.setattr(models, "__file__", "/nowhere/ai_code_review/models.py")
+    with pytest.raises(ModelError, match="OPENROUTER_API_KEY"):
+        ask_model(OPENROUTER, "a/model", "s", "p", [], Spending(1), Server())
+
+
+def _http_error(code: int, said: str) -> urllib.error.HTTPError:
+    body = io.BytesIO(said.encode())
+    return urllib.error.HTTPError("https://x", code, "error", Message(), body)
+
+
+def test_a_busy_server_is_tried_again_and_a_refused_request_is_not(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    outcomes: list[Any] = [_http_error(529, "busy"), io.BytesIO(b'{"ok": true}')]
+    calls = []
+
+    def urlopen(request: Any, timeout: float) -> Any:
+        calls.append(request)
+        outcome = outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(models.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(models.time, "sleep", lambda seconds: None)
+    assert post_json("https://example.test/v1", {"x-api-key": "k"}, {}) == {"ok": True}
+    assert len(calls) == 2
+    outcomes[:] = [_http_error(400, "bad request"), io.BytesIO(b"{}")]
+    with pytest.raises(ModelError, match="example.test answered 400: bad request"):
+        post_json("https://example.test/v1", {"x-api-key": "k"}, {})
+    assert len(calls) == 3
+
+
+def test_a_tool_that_breaks_on_a_models_arguments_tells_the_model_so() -> None:
+    def breaks(arguments: dict[str, Any]) -> str:
+        raise ValueError("embedded null byte")
+
+    tool = Tool("echo", "Breaks.", {"type": "object"}, breaks)
+    server = Server(_openrouter_tool_call("x"), _openrouter({"content": "done"}))
+    assert (
+        ask_model(OPENROUTER, "a/model", "s", "p", [tool], Spending(1), server) == "done"
+    )
+    assert "could not run: ValueError" in server.requests[1]["messages"][3]["content"]
+
+
+@pytest.mark.parametrize(
+    "call", [{"id": "c1"}, {"id": "c1", "function": {"name": "echo", "arguments": None}}]
+)
+def test_an_openrouter_tool_call_the_core_cannot_read_is_a_model_error(
+    call: dict[str, Any],
+) -> None:
+    server = Server(_openrouter({"role": "assistant", "tool_calls": [call]}))
+    with pytest.raises(ModelError):
+        ask_model(OPENROUTER, "a/model", "s", "p", [ECHO], Spending(1), server)
+
+
+def test_an_anthropic_block_the_core_cannot_read_is_a_model_error() -> None:
+    server = Server(_anthropic([{"type": "tool_use", "name": "echo"}], "tool_use"))
+    with pytest.raises(ModelError):
+        ask_model(ANTHROPIC, "claude-opus-5-5", "s", "p", [ECHO], Spending(100), server)

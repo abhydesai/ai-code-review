@@ -75,6 +75,9 @@ until a person overrides it.
 
 A review that did not complete is its own result and is never a pass.
 
+The commands' options, how each step decides, and the limits of the rules as built are
+in `docs/spec/core.md`.
+
 ### The GitHub wrapper
 
 One reusable workflow, called from a thin workflow in each project. It runs from the
@@ -117,7 +120,7 @@ at once.
 | Spending caps: for one review of a commit, and for one pull request across its rounds | $2 and $10. A review that reaches a cap stops as not completed |
 | Most findings per round | No limit on criticals, 15 suggestions, 5 pre-existing defects. The round says how many were left out |
 | Excluded paths: the paths the review skips | None |
-| Test commands: what the core may run as a reproduction | pytest and Vitest, each on one test file |
+| Test commands: what the core may run as a reproduction | pytest and Vitest, each on one test file. The pytest command sets the project's own pytest options aside |
 | Test runs one model may ask for in one review | 3 |
 | Verifier: the model that writes the reproduction for a critical candidate | `claude-opus-5-5`, through the Anthropic API |
 
@@ -129,7 +132,8 @@ Three rules hold whatever the file says:
 
 ## Areas
 
-- Core: `ai_code_review/`. Built first, on a person's machine.
+- Core: `ai_code_review/`. Built first, on a person's machine. Detail in
+  `docs/spec/core.md`.
 - Replay: `replay/`. Past changes the core is tuned against before any GitHub work.
 - GitHub wrapper: `.github/workflows/`. Built after the replay shows at most 1 wrong
   critical in 10.
