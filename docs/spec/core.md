@@ -1,7 +1,7 @@
 # The core in detail
 
 What `docs/SPEC.md` leaves out about the core: the two commands, how each step decides,
-the limits of the rules as built, and what the replay on past changes has to measure.
+the limits of the rules as built, and what the reviews of new changes have to count.
 
 ## The two commands
 
@@ -76,7 +76,7 @@ or from `.env` at this repo's root, which git ignores. `.env.example` lists them
 - The Anthropic prices in `models.py` against a bill.
 - A second review that calls the models, with a new critical limited to changed lines.
 
-## What the replay on past changes must report
+## What the reviews of new changes must count
 
 These two counts decide whether a critical needs a second kind of evidence:
 

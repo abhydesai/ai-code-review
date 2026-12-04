@@ -36,7 +36,6 @@ machine. The rest of this file describes the whole app as designed. These parts 
 not exist yet:
 
 - The GitHub wrapper. Nothing is posted and no check is set.
-- The replay on past changes.
 - `ai-code-review stats`.
 - The container for test runs. Every test run is made directly on the machine.
 - The lookup for a claim that a package version or a URL does not exist. Every such
@@ -149,6 +148,5 @@ Three rules hold whatever the file says:
 
 - Core: `ai_code_review/`. Built first, on a person's machine. Detail in
   `docs/spec/core.md`.
-- Replay: `replay/`. Past changes the core is tuned against before any GitHub work.
-- GitHub wrapper: `.github/workflows/`. Built after the replay shows at most 1 wrong
-  critical in 10.
+- GitHub wrapper: `.github/workflows/`. Built after reviews of new changes show at most
+  1 wrong critical in 10.

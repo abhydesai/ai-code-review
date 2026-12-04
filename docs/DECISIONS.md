@@ -144,3 +144,12 @@ built.
 - Why: "the review ran" and "the change is clean" are two questions. `run` answers the
   first and `gate` the second, so a wrapper can tell a failed run from a failing change.
 - Rejected or not built: one command that reviews and gates.
+
+### 2026-12-04: the core is measured on reviews of new changes, and there is no replay on past changes
+
+- Why: a replay pays to review changes that are already merged. A review of a new change
+  costs the same and is of use to the change. This replaces the replay named in the
+  entries of 2026-12-03 on the spending caps and 2026-12-04 on what fails the check: the
+  caps are corrected, and "raised by every reviewer" is counted, from reviews of new
+  changes.
+- Rejected or not built: the replay on past changes.
