@@ -87,9 +87,20 @@ input of the next: it carries the open criticals, the count of rounds and the co
 By default the program runs a model's test with pytest or Vitest, so the project under
 review needs one of them set up.
 
-A review works best on a small change. Each reviewer reads the whole diff at once, and
-a reviewer given too much to read can make mistakes. For large work, review each stage
-as it is finished.
+## Good practice
+
+**Review a small change.** Each reviewer reads the whole diff at once, and a reviewer
+given too much to read can make mistakes. For large work, review each stage as it is
+finished.
+
+**Say in the code what it is not meant to handle.** After a fix, reviewers tend to look
+further into the same kind of defect, for example more and more unusual file names. Where
+the code is not meant to handle a case, say so in a comment beside it. The reviewers read
+the comment and take it into account.
+
+A critical that is already open stays open until its test passes, whatever a comment
+says. To have the reviewers judge the change again with the comment in place, run the
+review with a new findings file.
 
 ## Settings
 
