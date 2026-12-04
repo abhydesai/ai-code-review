@@ -35,7 +35,10 @@ def install_test_dependencies(checkout: Path, base: str, head: str, out: Path) -
     """
     failed, merge_base = run_git(checkout, "merge-base", base, head)
     if failed:
-        raise InstallFailed(f"{base} and {head} have no commit in common")
+        raise InstallFailed(
+            f"no common commit of {base} and {head} was found; the checkout needs "
+            "its full history"
+        )
     merge_base = merge_base.strip()
     out.mkdir(parents=True, exist_ok=True)
     _install_side(checkout, head, out / "head")

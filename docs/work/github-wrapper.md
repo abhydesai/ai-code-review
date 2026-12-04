@@ -94,6 +94,11 @@ As built, in `github_wrapper/`:
 - A test stopped near the time limit leaves with exit code 124.
 - Only lock files at the repo's root are installed. A project whose `uv.lock` or
   `package-lock.json` sits in a subfolder gets no packages. To add to the known limits.
+- When both sides share one install and the head moves the package to another folder
+  without changing `uv.lock`, the base cannot import it. To add to the known limits.
+- With a launcher, a test that runs out of time is reported with exit code 124 and
+  not as timed out.
+- The checkout needs its full history, so that the merge base can be found.
 
 ### The gate job
 
@@ -151,9 +156,9 @@ review job looks it up through GitHub's API by the artifact's name.
 - [x] Try GitHub's behavior in a scratch repo with placeholder workflows. Results
       below.
 - [x] The core's test launcher variable. Version 2026.12.4.4.
-- [ ] The launcher and the dependency install, tested with Docker in CI. Written, in
-      `github_wrapper/`. The test with Docker itself has not run yet: the owner's
-      machine has no Docker, so it runs first when the branch is pushed.
+- [x] The launcher and the dependency install, in `github_wrapper/`. The test with
+      Docker itself runs only in CI, because the owner's machine has no Docker. It
+      covers pytest; Vitest in a container is left to the try on a pull request.
 - [ ] `github_wrapper/`: reading the request, the last findings file, placing and
       posting findings, the status.
 - [ ] The reusable workflow and the thin workflow that calls it.
@@ -214,6 +219,6 @@ None. The owner approved this design on 2026-12-04.
 
 Written and approved on 2026-12-04. The first two items of the plan are done, and the
 scratch repo is kept for the end-to-end try. The launcher and the dependency install
-are written; next is their first run with Docker in CI, then `github_wrapper/`'s
-posting code. The panel's four specs and their comparison are in
+are built and passed with Docker in CI; next is `github_wrapper/`'s posting code.
+The panel's four specs and their comparison are in
 `panels/2026-12-04-github-wrapper-design/` on the owner's machine.

@@ -35,14 +35,17 @@ COULD_NOT_RUN = 125
 def run_test_in_container(side: str, command: list[str], copy: Path) -> int:
     """Run the command on the copy in a container and return its exit code."""
     image = IMAGE_FOR_COMMAND.get(command[0]) if command else None
-    dependencies = os.environ.get(DEPENDENCIES_VARIABLE, "")
-    if image is None or not dependencies:
+    if image is None:
+        print(f"no image runs {command[:1]}", file=sys.stderr)
+        return COULD_NOT_RUN
+    installed = Path(os.environ.get(DEPENDENCIES_VARIABLE, "")) / side
+    if not (installed / "code").is_dir():
         print(
-            f"no image runs {command[:1]}, or {DEPENDENCIES_VARIABLE} is not set",
+            f"{DEPENDENCIES_VARIABLE} does not name a folder with an install for "
+            f"the {side}",
             file=sys.stderr,
         )
         return COULD_NOT_RUN
-    installed = Path(dependencies) / side
     mounts = [
         *mount(copy, CODE_IN_CONTAINER),
         *mount(installed / "python", PYTHON_IN_CONTAINER, read_only=True),
@@ -73,4 +76,9 @@ def main() -> int:
     if len(sys.argv) < 3:
         print("usage: <launcher> <side> <test command...>", file=sys.stderr)
         return COULD_NOT_RUN
-    return run_test_in_container(sys.argv[1], sys.argv[2:], Path.cwd())
+    try:
+        return run_test_in_container(sys.argv[1], sys.argv[2:], Path.cwd())
+    except (OSError, ValueError) as error:
+        # Left uncaught, this would end with exit code 1, a failed test to the core.
+        print(f"the test could not be run: {error}", file=sys.stderr)
+        return COULD_NOT_RUN

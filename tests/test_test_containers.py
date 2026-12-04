@@ -10,7 +10,7 @@ from github_wrapper.install_test_dependencies import (
     InstallFailed,
     install_test_dependencies,
 )
-from github_wrapper.run_test_in_container import run_test_in_container
+from github_wrapper.run_test_in_container import main, run_test_in_container
 from github_wrapper.test_containers import DEPENDENCIES_VARIABLE, NODE_IMAGE, UV_IMAGE
 from tests.temporary_git_repo import commit_files, git, start_repo
 
@@ -126,3 +126,23 @@ def test_a_command_no_image_runs_is_reported_as_a_run_that_could_not_be_made(
     monkeypatch.setenv(DEPENDENCIES_VARIABLE, str(_installed(tmp_path, "head")))
     assert run_test_in_container("head", ["make", "test"], tmp_path) == 125
     assert docker_calls.read_text() == ""
+
+
+def test_a_side_with_no_install_is_reported_as_a_run_that_could_not_be_made(
+    tmp_path: Path, docker_calls: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(DEPENDENCIES_VARIABLE, str(_installed(tmp_path, "head")))
+    assert run_test_in_container("base", PYTEST, tmp_path) == 125
+    monkeypatch.delenv(DEPENDENCIES_VARIABLE)
+    assert run_test_in_container("head", PYTEST, tmp_path) == 125
+    assert docker_calls.read_text() == ""
+
+
+def test_a_launcher_that_breaks_does_not_leave_with_the_code_of_a_failed_test(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(DEPENDENCIES_VARIABLE, str(_installed(tmp_path, "head")))
+    monkeypatch.setenv("PATH", str(tmp_path / "no-docker-here"))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["launcher", "head", *PYTEST])
+    assert main() == 125
