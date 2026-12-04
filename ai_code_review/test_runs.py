@@ -119,7 +119,7 @@ def _run_on_copy(
     with tempfile.TemporaryDirectory(prefix="ai-code-review-") as folder:
         copy = Path(folder) / "code"
         copy.mkdir()
-        _copy_commit(checkout, commit, copy, Path(folder) / "index")
+        copy_commit(checkout, commit, copy, Path(folder) / "index")
         # Installed JavaScript packages are not in a commit, so the copy borrows them.
         packages = checkout / "node_modules"
         if packages.is_dir() and not (copy / "node_modules").exists():
@@ -139,7 +139,7 @@ def _run_on_copy(
         return _run(command, copy, side, time_limit_seconds)
 
 
-def _copy_commit(checkout: Path, commit: str, copy: Path, index: Path) -> None:
+def copy_commit(checkout: Path, commit: str, copy: Path, index: Path) -> None:
     """Write the commit's files into the folder, through an index of its own.
 
     The checkout's own index and files are left alone, and nothing the commit says

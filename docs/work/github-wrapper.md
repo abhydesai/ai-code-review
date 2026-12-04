@@ -80,6 +80,21 @@ Holds the model keys and read access only.
   ships no image file, and nothing is built or cached. Every review pays for one
   install.
 
+As built, in `github_wrapper/`:
+
+- `ai-code-review-install-test-dependencies --base <commit> --head <commit> --out
+  <folder>` writes `<folder>/head` and `<folder>/base`, each with its side's code and
+  what was installed beside it.
+- `ai-code-review-test-launcher` is the launcher. It reads the folder from
+  `AI_CODE_REVIEW_TEST_DEPENDENCIES`.
+- The images are `ghcr.io/astral-sh/uv:python3.13-bookworm-slim` and
+  `node:24-bookworm-slim`. A project that needs another Python gets it from `uv` during
+  the install.
+- Containers run as the runner's user, so that the core can delete the copy afterwards.
+- A test stopped near the time limit leaves with exit code 124.
+- Only lock files at the repo's root are installed. A project whose `uv.lock` or
+  `package-lock.json` sits in a subfolder gets no packages. To add to the known limits.
+
 ### The gate job
 
 Holds write access to the pull request and to commit statuses, and no model keys. It
@@ -136,7 +151,9 @@ review job looks it up through GitHub's API by the artifact's name.
 - [x] Try GitHub's behavior in a scratch repo with placeholder workflows. Results
       below.
 - [x] The core's test launcher variable. Version 2026.12.4.4.
-- [ ] The launcher and the dependency install, tested with Docker in CI.
+- [ ] The launcher and the dependency install, tested with Docker in CI. Written, in
+      `github_wrapper/`. The test with Docker itself has not run yet: the owner's
+      machine has no Docker, so it runs first when the branch is pushed.
 - [ ] `github_wrapper/`: reading the request, the last findings file, placing and
       posting findings, the status.
 - [ ] The reusable workflow and the thin workflow that calls it.
@@ -196,6 +213,7 @@ None. The owner approved this design on 2026-12-04.
 ## Notes for the next session
 
 Written and approved on 2026-12-04. The first two items of the plan are done, and the
-scratch repo is kept for the end-to-end try. The next step is the launcher and the
-dependency install. The panel's four specs and their comparison are in
+scratch repo is kept for the end-to-end try. The launcher and the dependency install
+are written; next is their first run with Docker in CI, then `github_wrapper/`'s
+posting code. The panel's four specs and their comparison are in
 `panels/2026-12-04-github-wrapper-design/` on the owner's machine.

@@ -13,6 +13,8 @@ dev = ["lefthook", "pytest", "pytest-cov", "ruff", "ty"]
 
 [project.scripts]
 ai-code-review = "ai_code_review.cli:main"
+ai-code-review-test-launcher = "github_wrapper.run_test_in_container:main"
+ai-code-review-install-test-dependencies = "github_wrapper.install_test_dependencies:main"
 
 [build-system]
 requires = ["uv_build>=0.12.6,<0.13"]
@@ -20,6 +22,7 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-root = ""
+module-name = ["ai_code_review", "github_wrapper"]
 
 [tool.ruff]
 line-length = 90
@@ -33,4 +36,4 @@ max-complexity = 15
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "--cov=ai_code_review --cov-report=term-missing --cov-fail-under=80"
+addopts = "--cov=ai_code_review --cov=github_wrapper --cov-report=term-missing --cov-fail-under=80"
