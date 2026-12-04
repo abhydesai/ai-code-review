@@ -29,6 +29,21 @@ A finding is one of three kinds:
 
 The review never merges, never pushes and never approves. The person merges.
 
+## What is built
+
+The core is built: `ai-code-review run` and `ai-code-review gate` work on a person's
+machine. The rest of this file describes the whole app as designed. These parts of it do
+not exist yet:
+
+- The GitHub wrapper. Nothing is posted and no check is set.
+- The replay on past changes.
+- `ai-code-review stats`.
+- The container for test runs. Every test run is made directly on the machine.
+- The lookup for a claim that a package version or a URL does not exist. Every such
+  claim is dropped.
+
+Update this list in the change that builds one of them.
+
 ## How it works
 
 There are two layers. The core does the reviewing and knows nothing about GitHub. The
