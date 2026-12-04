@@ -97,18 +97,27 @@ What that run showed:
 - Two reviewers raised the same two findings, and each pair was folded into one.
 - The command printed nothing for several minutes, until the end.
 
-What it did not show, because no reviewer claimed a critical:
+A second real review ran the same day on a throwaway branch with one planted defect:
+the round cap check in `gate.py` changed from `>=` to `>`. It cost $0.35.
 
-- A call to the verifier through the Anthropic API, and the prices in `models.py`.
-- A reproduction written by a model and run by the core.
+- All three reviewers raised it, and the three candidates were folded into one finding.
+- The verifier, called through the Anthropic API, wrote a pytest file that named
+  `docs/SPEC.md:74` as the source of its input.
+- The core ran that file itself: it failed on the head and passed on the base, so the
+  finding was a critical and the gate failed.
+- After the defect was undone, the next review reran the stored reproduction, settled
+  the critical without a model call, and the gate passed.
+
+Still not shown by a real run:
+
 - A Vitest run. A copy of the code for a test run holds only committed files and borrows
   the checkout's `node_modules` folder when there is one.
+- The Anthropic prices in `models.py` against a bill.
+- A second review that calls the models, with a new critical limited to changed lines.
 
-Its three suggestions, all about `findings.py` and not yet acted on:
-
-- A pre-existing finding is accepted without a reproduction.
-- The test of the new rule does not cover a reproduction that fails on base only.
-- A pre-existing finding's reproduction is not checked for where its input comes from.
+Small things to fix: the command prints nothing until the end, a clean review prints
+"Round 0", the gate prints "1 open critical findings", and the findings file does not
+record the cost of each model.
 
 Limits of the rules as built, to look at in the replay on past changes:
 
