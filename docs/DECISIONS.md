@@ -115,3 +115,32 @@ built.
   install packages, alter the checkout or send code out.
 - Rejected or not built: a general shell; web access; reviewers that only read, with the
   verifier alone writing tests.
+
+### 2026-12-04: a finding fails the check only with a reproduction the core ran, or a weakened check
+
+- Why: a model states a wrong claim in the same words as a right one, and an agent that
+  wrote the change fixes a wrong critical without disputing it. A test the core saw fail
+  on the head and pass on the base needs no trust in a model. A finding without one is
+  still reported, as a suggestion.
+- Rejected or not built: "raised by every reviewer" as evidence, until the replay on
+  past changes has counted how many such findings were real. The accepted cost is that
+  a defect no single test file can show does not block.
+
+### 2026-12-04: a person's override lifts the round cap and nothing else
+
+- Why: the cap exists to make a person look. An open critical has evidence the core
+  checked, and a review that did not complete is never a pass, so neither can be waved
+  through.
+- Rejected or not built: an override that also passes an open critical.
+
+### 2026-12-04: a refusal by the verifier's model stops the review as not completed
+
+- Why: the settings name one verifier, and a review that silently used another model
+  would not be the review the project chose.
+- Rejected or not built: the Anthropic API's fallback to another model on a refusal.
+
+### 2026-12-04: a review prints its progress and exits with 0 when it completed, even with criticals
+
+- Why: "the review ran" and "the change is clean" are two questions. `run` answers the
+  first and `gate` the second, so a wrapper can tell a failed run from a failing change.
+- Rejected or not built: one command that reviews and gates.

@@ -1,0 +1,85 @@
+# The core in detail
+
+What `docs/SPEC.md` leaves out about the core: the two commands, how each step decides,
+the limits of the rules as built, and what the replay on past changes has to measure.
+
+## The two commands
+
+`ai-code-review run --base <commit> [--head <commit>] [--out <file>] [--previous <file>]`
+reviews the change and writes the findings file. It prints a line on standard error as
+each step ends and the findings on standard output. It exits with 0 when the review
+completed, with or without criticals, and with 1 when it did not.
+
+- The last review's findings file is the one given with `--previous`. Without it, `run`
+  uses the file at `--out` when it exists and its commit leads to the one under review.
+- The findings file records what the review cost in total and for each model.
+
+`ai-code-review gate --findings <file> [--head <commit>] [--override-commit <commit>]`
+prints PASS or FAIL with the reasons, and exits with 0 or 1.
+
+- It fails a findings file that is not a review of the commit given as `--head`.
+- An override lifts the round cap for the commit it names and nothing else. It does not
+  pass an open critical or a review that did not complete.
+
+## How each step decides
+
+- Scope. The diff starts at the commit where the change left the base branch. Settings
+  and the project's rules are read from the base commit given to `run`.
+- Weakened checks. Any change to a lint or coverage settings file is flagged, and so is
+  a change under the lint, coverage or test tables of `pyproject.toml` and the scripts
+  of `package.json`. A skip that was only moved, a test that was renamed and a test that
+  moved to another file are not flagged.
+- Review. A reviewer whose answer is not the JSON object asked for, or holds a finding
+  without a path or a title, counts as not answering.
+- Merge. Two candidates are the same defect when they are about the same line of the
+  same file.
+- Test runs. A copy of the code holds only committed files, written with
+  `git read-tree` and `git checkout-index` through an index of its own. It borrows the
+  checkout's `node_modules` folder when there is one. The test file must be new, at a
+  plain path inside the copy. The default pytest command is
+  `uv run pytest -o addopts=""`, because a project's own pytest options can fail a run
+  whose one test passed, for example on a coverage threshold.
+- Verification. A run counts as a failed test only when it leaves with exit code 1
+  inside the time limit. A test run the core cannot make at all, such as a command that
+  will not start, stops the review as not completed. A run refused for what the model
+  asked makes the candidate a suggestion. A refusal by the verifier's model stops the
+  review as not completed.
+- Findings log. Every earlier critical is checked again at each review, a settled one
+  included, so a defect that comes back is open again without a model saying so. A
+  weakened check is open while the change still weakens it.
+- Most findings per round. Every critical is kept. Suggestions and pre-existing defects
+  past the limit are left out and counted.
+
+The two keys, `OPENROUTER_API_KEY` and `ANTHROPIC_API_KEY`, come from the environment
+or from `.env` at this repo's root, which git ignores. `.env.example` lists them.
+
+## Limits of the rules as built
+
+- A reproduction must pass on the base. A test of a function the change adds cannot, so
+  a defect in new code that no existing entry point reaches ends as a suggestion.
+- A critical is settled only while its reproduction passes on the new head. If the fix
+  removes the code the reproduction imports, the critical stays open.
+- A reproduction passes when its command leaves with 0, and the rerun uses the head's
+  own test setup. A head that makes every test pass or skip would settle a critical.
+- "A test failed" is read as exit code 1. Vitest also leaves with 1 when it cannot load
+  the file, so a broken Vitest run on head with a passing base would make a critical.
+- The model keys are removed from a test run's environment. On a person's machine the
+  run can still open this repo's `.env` by its path.
+- The spending cap is checked before each call. Reviewers that are mid-call when it is
+  reached each finish that call, so a review can end a little over its cap.
+- Any change to a lint or coverage settings file is a critical, and only undoing the
+  change settles it.
+
+## Not yet shown by a real review
+
+- A Vitest run.
+- The Anthropic prices in `models.py` against a bill.
+- A second review that calls the models, with a new critical limited to changed lines.
+
+## What the replay on past changes must report
+
+These two counts decide whether a critical needs a second kind of evidence:
+
+- How many real defects ended as suggestions because no reproduction could be written.
+- Of the findings that every reviewer raised and that had no reproduction, how many were
+  real. A finding's `raised_by` names its reviewers.
