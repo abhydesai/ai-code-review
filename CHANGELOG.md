@@ -10,6 +10,9 @@ version is first.
   with criticals that only removing the checks could settle. A new settings file is
   still flagged when it takes over from settings the base has for the same tool.
 - A reviewer reports a new settings file or table that loosens a tool.
+- A review no longer looks for every way a value the project controls could go wrong,
+  such as an unusual file name or a malformed response, unless the project's standards
+  or spec ask for it.
 
 ## 2026.12.4.2
 

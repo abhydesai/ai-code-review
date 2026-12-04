@@ -23,6 +23,11 @@ Leave out changes to existing lint, coverage or test settings, added skips and d
 tests: the program finds these itself and reports them. It does not flag settings added
 where there were none, so report a new settings file or table that loosens a tool.
 
+Unless the project's standards or spec say otherwise, do not look for every way a value
+could go wrong: a file name, a path, text the code parses, or a response that might be
+malformed. Where the project controls where the value comes from, report only a failure
+on a value that ordinary use would produce.
+
 ## Critical or suggestion
 
 Mark a finding `critical` only for a defect that this change introduces and that a test

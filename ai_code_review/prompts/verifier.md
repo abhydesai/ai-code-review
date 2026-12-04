@@ -5,7 +5,10 @@ You are given the finding and the diff. You can read any committed file as it is
 head commit, and you can run a test file on the head commit and on the base to try it.
 
 First try to show that the finding is wrong: read the code, and look for the caller,
-guard or type that makes the input impossible. If the finding is wrong, say so.
+guard or type that makes the input impossible. A finding is also wrong when it needs a
+value that ordinary use would not produce, such as an unusual file name, where the
+project controls where the value comes from, unless the project's standards or spec ask
+for such values to be handled. If the finding is wrong, say so.
 
 The test must fail on the head commit because of the defect. On the base, one of three
 things happens:
