@@ -15,6 +15,11 @@ does not under "What is built".
 
 ## How a review works
 
+![ai-code-review run reads the diff from your project's checkout, asks the reviewer
+models and the verifier model, runs each test file on temporary copies of the head and
+the base, and writes findings.json. ai-code-review gate reads that file and prints PASS
+or FAIL.](docs/images/how-a-review-runs.svg)
+
 1. The program computes the diff between two commits. It reads the project's standards,
    spec and decisions from the base commit, so a change cannot relax its own review.
 2. Without a model, it flags edits that weaken the project's checks: changed lint or

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 560" width="1080" height="560"
+     role="img" aria-labelledby="title desc">
+  <title id="title">How ai-code-review reviews a project</title>
+  <desc id="desc">ai-code-review run reads the diff and the rules from your project's
+    checkout, sends the diff to the reviewer models, sends each critical candidate to the
+    verifier model, runs each test file on temporary copies of the head and the base, and
+    writes findings.json. ai-code-review gate reads findings.json and prints PASS or FAIL.
+    The next review, after a fix, reads the same findings.json.</desc>
+  <style>
+    .background { fill: #ffffff; stroke: #d0d7de; }
+    .project { fill: #f6f8fa; stroke: #8c959f; }
+    .command { fill: #ddf4ff; stroke: #0969da; }
+    .models { fill: #fff8c5; stroke: #9a6700; }
+    .plain { fill: #ffffff; stroke: #8c959f; }
+    .box { stroke-width: 1.5; }
+    .arrow { stroke: #59636e; stroke-width: 1.5; fill: none; }
+    .later { stroke-dasharray: 6 4; }
+    .arrowhead { fill: #59636e; }
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+           fill: #1f2328; }
+    .name { font-size: 14px; font-weight: 600; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .detail { font-size: 12.5px; fill: #59636e; }
+    .step { font-size: 12.5px; }
+    .label { font-size: 12px; fill: #59636e; }
+    @media (prefers-color-scheme: dark) {
+      .background { fill: #0d1117; stroke: #3d444d; }
+      .project { fill: #161b22; stroke: #656c76; }
+      .command { fill: #121d2f; stroke: #4493f8; }
+      .models { fill: #272115; stroke: #d29922; }
+      .plain { fill: #0d1117; stroke: #656c76; }
+      .arrow { stroke: #9198a1; }
+      .arrowhead { fill: #9198a1; }
+      text { fill: #f0f6fc; }
+      .detail, .label { fill: #9198a1; }
+    }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8"
+            orient="auto-start-reverse">
+      <path class="arrowhead" d="M0 0 L10 5 L0 10 Z"/>
+    </marker>
+  </defs>
+
+  <rect class="background" x="0.5" y="0.5" width="1079" height="559" rx="10"/>
+
+  <!-- The project under review -->
+  <rect class="box project" x="30" y="60" width="210" height="70" rx="8"/>
+  <text class="name" x="135" y="91" text-anchor="middle">Your project</text>
+  <text class="detail" x="135" y="111" text-anchor="middle">the checkout under review</text>
+
+  <rect class="box project" x="30" y="245" width="210" height="70" rx="8"/>
+  <text class="name" x="135" y="276" text-anchor="middle">Temporary copies</text>
+  <text class="detail" x="135" y="296" text-anchor="middle">of the head and the base</text>
+
+  <!-- The run command -->
+  <rect class="box command" x="430" y="40" width="220" height="310" rx="8"/>
+  <text class="name code" x="540" y="72" text-anchor="middle">ai-code-review run</text>
+  <text class="step" x="456" y="150">1. Computes the diff</text>
+  <text class="step" x="456" y="174">2. Flags weakened checks</text>
+  <text class="step" x="456" y="198">3. Asks every reviewer</text>
+  <text class="step" x="456" y="222">4. Folds matching candidates</text>
+  <text class="step" x="456" y="246">5. Tests each critical</text>
+
+  <!-- The models -->
+  <rect class="box models" x="840" y="60" width="210" height="70" rx="8"/>
+  <text class="name" x="945" y="91" text-anchor="middle">Reviewer models</text>
+  <text class="detail" x="945" y="111" text-anchor="middle">through OpenRouter</text>
+
+  <rect class="box models" x="840" y="245" width="210" height="70" rx="8"/>
+  <text class="name" x="945" y="276" text-anchor="middle">Verifier model</text>
+  <text class="detail" x="945" y="296" text-anchor="middle">through the Anthropic API</text>
+
+  <!-- The findings file, the gate and its result -->
+  <rect class="box plain" x="430" y="420" width="220" height="60" rx="8"/>
+  <text class="name code" x="540" y="455" text-anchor="middle">findings.json</text>
+
+  <rect class="box command" x="720" y="420" width="190" height="60" rx="8"/>
+  <text class="name code" x="815" y="455" text-anchor="middle">ai-code-review gate</text>
+
+  <rect class="box plain" x="946" y="420" width="114" height="60" rx="8"/>
+  <text class="name" x="1003" y="455" text-anchor="middle">PASS or FAIL</text>
+
+  <!-- Project to run -->
+  <path class="arrow" d="M240 95 H430" marker-end="url(#tip)"/>
+  <text class="label" x="335" y="86" text-anchor="middle">the diff</text>
+  <text class="label" x="335" y="112" text-anchor="middle">rules from the base commit</text>
+
+  <!-- Run and the temporary copies -->
+  <path class="arrow" d="M430 270 H240" marker-end="url(#tip)"/>
+  <text class="label" x="335" y="261" text-anchor="middle">runs each test file</text>
+  <path class="arrow" d="M240 290 H430" marker-end="url(#tip)"/>
+  <text class="label" x="335" y="307" text-anchor="middle">passed or failed</text>
+
+  <!-- Run and the reviewers -->
+  <path class="arrow" d="M650 85 H840" marker-end="url(#tip)"/>
+  <text class="label" x="745" y="76" text-anchor="middle">the diff</text>
+  <path class="arrow" d="M840 105 H650" marker-end="url(#tip)"/>
+  <text class="label" x="745" y="122" text-anchor="middle">candidate findings</text>
+
+  <!-- Run and the verifier -->
+  <path class="arrow" d="M650 270 H840" marker-end="url(#tip)"/>
+  <text class="label" x="745" y="261" text-anchor="middle">a critical candidate</text>
+  <path class="arrow" d="M840 290 H650" marker-end="url(#tip)"/>
+  <text class="label" x="745" y="307" text-anchor="middle">a test file</text>
+
+  <!-- Run and the findings file -->
+  <path class="arrow" d="M510 350 V420" marker-end="url(#tip)"/>
+  <text class="label" x="500" y="389" text-anchor="end">writes</text>
+  <path class="arrow later" d="M570 420 V350" marker-end="url(#tip)"/>
+  <text class="label" x="582" y="382">read by the next review,</text>
+  <text class="label" x="582" y="398">after a fix</text>
+
+  <!-- Findings file to gate to result -->
+  <path class="arrow" d="M650 450 H720" marker-end="url(#tip)"/>
+  <path class="arrow" d="M910 450 H946" marker-end="url(#tip)"/>
+
+  <!-- Legend -->
+  <rect class="box command" x="30" y="515" width="16" height="16" rx="3"/>
+  <text class="label" x="54" y="528">this repo's commands</text>
+  <rect class="box project" x="220" y="515" width="16" height="16" rx="3"/>
+  <text class="label" x="244" y="528">the project under review</text>
+  <rect class="box models" x="430" y="515" width="16" height="16" rx="3"/>
+  <text class="label" x="454" y="528">model APIs</text>
+</svg>
