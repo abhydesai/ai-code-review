@@ -1,4 +1,4 @@
-# ai-code-review
+# AI code review
 
 An AI review of a code change. Several models read the change and report findings, and a
 finding can block a merge only when a test the program ran itself confirms it.
