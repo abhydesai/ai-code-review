@@ -84,7 +84,9 @@ or from `.env` at this repo's root, which git ignores. `.env.example` lists them
   `pyproject.toml` and `package.json`, and the pytest and coverage sections of
   `setup.cfg` and `tox.ini`. Settings kept anywhere else, such as Vitest's in
   `vite.config.ts`, are not seen, so a new file that takes over from them is not
-  flagged.
+  flagged. The check handles the common cases and is not tested against someone
+  trying to get past it. A folder whose name is not valid UTF-8 hides its settings
+  from it.
 
 ## Not yet shown by a real review
 

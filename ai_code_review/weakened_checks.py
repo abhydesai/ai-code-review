@@ -123,6 +123,11 @@ def _base_has_settings_for(
     """Say whether the base holds the tool's settings in the folder or one above it.
 
     Those are the settings a new file or table in the folder would take over from.
+
+    This handles the common cases: the usual places a tool keeps its settings, and
+    ordinary file names. It is not meant to cover every way the lookup can miss, and it
+    is not tested against someone trying to get past it. A file name that is not valid
+    UTF-8 is one known miss.
     """
     files, table = tool
     for path in map(PurePosixPath, files_at(checkout, merge_base)):
