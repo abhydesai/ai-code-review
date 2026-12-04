@@ -215,3 +215,15 @@ def test_candidates_about_different_lines_or_files_stay_apart_in_their_order() -
         other_file,
     ]
     assert fold_candidates(candidates) == tuple(candidates)
+
+
+def test_a_pre_existing_finding_whose_reproduction_does_not_fail_on_both_is_refused() -> (
+    None
+):
+    on_both = replace(REPRODUCTION, failed_on_base=True)
+    pre_existing = replace(CRITICAL, kind="pre_existing", reproduction=on_both)
+    file = replace(COMPLETED, findings=(pre_existing,))
+    assert parse_findings_file(_as_written(file)) == file
+    only_on_head = replace(pre_existing, reproduction=REPRODUCTION)
+    with pytest.raises(FindingsError, match="pre-existing"):
+        parse_findings_file(_as_written(replace(COMPLETED, findings=(only_on_head,))))

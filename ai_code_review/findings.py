@@ -186,6 +186,14 @@ def _check_finding(finding: Finding) -> None:
         )
     if finding.kind == "critical":
         _check_critical(finding, where)
+    reproduction = finding.reproduction
+    fails_on_both = (
+        reproduction and reproduction.failed_on_head and reproduction.failed_on_base
+    )
+    if finding.kind == "pre_existing" and reproduction and not fails_on_both:
+        raise FindingsError(
+            f"{where} is pre-existing, so its reproduction fails on head and on base"
+        )
 
 
 def _check_critical(finding: Finding, where: str) -> None:
