@@ -14,9 +14,6 @@ built.
   it.
 - When this file gets long, move the older entries to `docs/decisions/` and link to them
   from here.
-- This log holds the project's own choices. The few that someone outside the project
-  team would want to know six months from now are also drafted for the Canon, as
-  `AGENTS.md` describes.
 
 ## Entry format
 

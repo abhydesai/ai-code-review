@@ -37,14 +37,18 @@ All under `ai_code_review/`, each with a test file of the same name under `tests
 | File | What it does |
 |---|---|
 | `settings.py` | Reads `.ai-code-review.toml` from the base commit, fills in the defaults, and refuses a value that would break one of the three fixed rules |
+| `run_git.py` | Runs one git command in a checkout, for the files below |
 | `scope.py` | Computes the diff, and reads the standards, spec, decisions, area notes and the work's file from the base commit |
 | `weakened_checks.py` | Flags, without a model, edits that weaken the project's checks |
 | `findings.py` | The findings file: its shape, reading and writing it, checking it is well formed, and folding candidates about the same defect into one finding |
 | `gate.py` | Decides pass or fail from a findings file, and counts rounds |
 | `test_runs.py` | Runs one test file with an allowed test command on the head commit and on the base, each in its own copy of the code, with the model keys removed |
-| `models.py` | Calls a model through OpenRouter or the Anthropic API, offers it the file-reading tools and the test-run tool, and adds up what the calls cost |
+| `models.py` | Calls a model through OpenRouter or the Anthropic API, runs the tools it calls, and adds up what the calls cost against the spending cap |
+| `tools_for_models.py` | The tools a model gets: reading committed files at the head commit, and running a test file a limited number of times |
 | `review.py` | Runs every reviewer at the same time and collects their candidate findings |
 | `verify.py` | Has the verifier write a reproduction for each critical candidate, and sets each finding's kind from the result |
+| `second_round.py` | Settles earlier criticals by rerunning their reproductions, and keeps new criticals to lines changed since the last reviewed commit |
+| `run_review.py` | Runs one review from start to end and returns its findings file |
 | `cli.py` | The `run` and `gate` commands |
 | `prompts/reviewer.md`, `prompts/verifier.md` | The two prompts |
 
@@ -53,36 +57,100 @@ All under `ai_code_review/`, each with a test file of the same name under `tests
 Parts that need no model come first, so most of the core is tested before any paid call.
 
 - [x] `settings.py`: defaults, reading from the base commit, the three fixed rules
-- [ ] `findings.py`: the findings file's shape, reading, writing and checking it
-- [ ] `gate.py`: pass or fail, an incomplete review is never a pass, rounds, warning at
+- [x] `findings.py`: the findings file's shape, reading, writing and checking it
+- [x] `gate.py`: pass or fail, an incomplete review is never a pass, rounds, warning at
       three and failing at six
-- [ ] `scope.py`: the diff and the project's files as they are at the base commit
-- [ ] `weakened_checks.py`: changed lint or coverage settings, added skips, deleted tests
-- [ ] `test_runs.py`: a test file run on head and on base, in separate copies of the
+- [x] `scope.py`: the diff and the project's files as they are at the base commit
+- [x] `weakened_checks.py`: changed lint or coverage settings, added skips, deleted tests
+- [x] `test_runs.py`: a test file run on head and on base, in separate copies of the
       code, limited to the allowed test commands
-- [ ] `findings.py`: folding candidates about the same defect into one finding
-- [ ] `models.py`: one model call with tools, tested against a made-up server reply
-- [ ] The two prompts
-- [ ] `review.py`: the reviewers at the same time, the test-run limit per model, the
+- [x] `findings.py`: folding candidates about the same defect into one finding
+- [x] `models.py`: one model call with tools, tested against a made-up server reply
+- [x] The two prompts
+- [x] `review.py`: the reviewers at the same time, the test-run limit per model, the
       spending caps, and a review that is not completed when a reviewer does not answer
-- [ ] `verify.py`: critical, `pre_existing` or suggestion from a reproduction's two
+- [x] `verify.py`: critical, `pre_existing` or suggestion from a reproduction's two
       results
-- [ ] The second round: settle a finding by rerunning its reproduction, and allow a new
+- [x] The second round: settle a finding by rerunning its reproduction, and allow a new
       critical only on lines changed since the last reviewed commit
-- [ ] `cli.py`, and the `ai-code-review` command in `pyproject.toml`
+- [x] The most findings per round: 15 suggestions and 5 pre-existing defects, with the
+      count of those left out
+- [x] `cli.py`, and the `ai-code-review` command in `pyproject.toml`
 - [ ] One real review of a small change in this repo, after the user approves the models
       and the expected cost
-- [ ] Review the work as `docs/agents/REVIEW.md` describes, then close this file
+- [x] Review the work as `docs/agents/REVIEW.md` describes, and fix what it finds
+- [ ] Close this file
 
 ## Open questions
 
-- The names of the settings in `.ai-code-review.toml` are the field names of `Settings`
-  in `settings.py`. The user has not yet confirmed them.
+- None.
 
 ## Notes for the next session
 
-`settings.py` is built and tested. Next is the findings file in `findings.py`.
+Everything but the real review is built and tested against made-up model replies. No
+paid call has been made. Next is one real review of a small change in this repo, which
+needs the user's yes with the models and the expected cost named.
+
+What only a real review can show:
+
+- Whether OpenRouter's reply carries `usage.cost` for all three reviewers. The core
+  stops a review as not completed when a reply has no cost, because the spending caps
+  depend on it.
+- Whether each reviewer answers with the JSON object the prompt asks for. An answer that
+  is not that object counts as the reviewer not answering.
+- The Anthropic prices in `models.py`, which were not read from a bill.
+- A Vitest run. A copy of the code for a test run holds only committed files and borrows
+  the checkout's `node_modules` folder when there is one.
+
+Limits of the rules as built, to look at in the replay on past changes:
+
+- A reproduction must pass on the base. A test of a function the change adds cannot,
+  so a defect in new code that no existing entry point reaches ends as a suggestion.
+- A critical is settled only while its reproduction passes on the new head. If the fix
+  removes the code the reproduction imports, the critical stays open.
+- A reproduction passes when its command leaves with 0, and the rerun uses the head's
+  own test setup. A head that makes every test pass or skip would settle a critical.
+- "A test failed" is read as exit code 1. Vitest also leaves with 1 when it cannot load
+  the file, so a broken Vitest run on head with a passing base would make a critical.
+- The model keys are removed from a test run's environment. On a person's machine the
+  run can still open this repo's `.env` by its path.
+- The spending cap is checked before each call. Reviewers that are mid-call when it is
+  reached each finish that call, so a review can end a little over its cap.
+- Any change to a lint or coverage settings file is a critical, and only undoing the
+  change settles it.
+- Two candidates are the same defect when they are about the same line of the same file.
+
+What the replay on past changes must report, to decide whether a critical needs a
+second kind of evidence:
+
+- How many real defects ended as suggestions because no reproduction could be written.
+- Of the findings that every reviewer raised and that had no reproduction, how many were
+  real. A finding's `raised_by` names its reviewers. If nearly all were real, "raised by
+  every reviewer" becomes a kind of evidence a project can turn on in its settings.
+
+How the parts fit:
+
+- The base that the test runs and the weakened checks use is `Scope.merge_base`, the
+  commit where the change left the base branch. Settings and the project's rules are
+  read from the base commit given to `run`.
+- A run counts as a failed test only when it leaves with exit code 1 inside the time
+  limit. pytest leaves with another code when it cannot collect the file.
+- The default pytest command is `uv run pytest -o addopts=""`. With the project's own
+  options, a run of one passing test file failed on this repo's coverage threshold.
+- `run` uses the file at `--out` as the last review's findings file when it exists and
+  its commit leads to the one under review. A file given with `--previous` is always
+  used.
+- `gate` fails a findings file that is not a review of the commit given as `--head`.
+- Every earlier critical is checked again at each review, a settled one included, so a
+  defect that comes back is open again without a model saying so.
+- A copy of the code is written through an index of its own with `git read-tree` and
+  `git checkout-index`, so a commit's export settings cannot leave a file out.
+- A test run the core cannot make at all, such as a command that will not start, stops
+  the review as not completed. A run refused for what the model asked makes the
+  candidate a suggestion.
+- A refusal by the verifier's model stops the review as not completed. The request does
+  not ask the Anthropic API to fall back to another model.
 
 The two keys, `OPENROUTER_API_KEY` and `ANTHROPIC_API_KEY`, come from the environment
 or from `.env` at this repo's root, which git ignores. `.env.example` lists them.
-`models.py` will read them; nothing reads them yet.
+`models.py` reads them, and `test_runs.py` removes them from every test run.

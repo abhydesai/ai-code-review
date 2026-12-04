@@ -1,0 +1,116 @@
+"""The `ai-code-review` command: `run` reviews a change, `gate` decides pass or fail."""
+
+import argparse
+import sys
+from pathlib import Path
+
+from ai_code_review.findings import (
+    FindingsError,
+    FindingsFile,
+    read_findings_file,
+    write_findings_file,
+)
+from ai_code_review.gate import decide_gate
+from ai_code_review.run_git import commit_id, is_ancestor
+from ai_code_review.run_review import run_review
+from ai_code_review.scope import ScopeError
+from ai_code_review.settings import SettingsError, read_settings
+
+
+def main(arguments: list[str] | None = None) -> int:
+    """Run the command and return its exit code: 0 for done or pass, 1 otherwise."""
+    parser = argparse.ArgumentParser(prog="ai-code-review", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    run = commands.add_parser("run", help="review a change and write a findings file")
+    run.add_argument("--base", required=True, help="the commit the change starts from")
+    run.add_argument("--head", default="HEAD", help="the commit to review")
+    run.add_argument("--out", type=Path, default=Path("findings.json"))
+    run.add_argument(
+        "--previous",
+        type=Path,
+        help="the findings file of the last review of this change; "
+        "without it, the file at --out is used when it exists",
+    )
+    gate = commands.add_parser("gate", help="decide pass or fail from a findings file")
+    gate.add_argument("--findings", type=Path, default=Path("findings.json"))
+    gate.add_argument("--head", default="HEAD", help="the commit the gate is for")
+    gate.add_argument(
+        "--override-commit", default="", help="the commit a person lifted the cap for"
+    )
+    for command in (run, gate):
+        command.add_argument("--checkout", type=Path, default=Path("."))
+    given = parser.parse_args(arguments)
+    try:
+        return _run(given) if given.command == "run" else _gate(given)
+    except (FindingsError, ScopeError, SettingsError) as error:
+        print(f"FAIL: {error}")
+        return 1
+
+
+def _run(given: argparse.Namespace) -> int:
+    """Review the change, write the findings file and print the findings."""
+    previous = read_findings_file(given.previous) if given.previous else None
+    if previous is None and given.out.exists():
+        # The file may be left from another change, so it must lead to this commit.
+        found = read_findings_file(given.out)
+        if is_ancestor(given.checkout, found.head_commit, given.head):
+            previous = found
+        else:
+            print(f"{given.out} is from another change and is not used.")
+    file = run_review(given.checkout, given.base, given.head, previous)
+    write_findings_file(file, given.out)
+    print(describe_review(file))
+    print(f"\nWritten to {given.out}.")
+    return 0 if file.completed else 1
+
+
+def _gate(given: argparse.Namespace) -> int:
+    """Read the findings file, decide, and print the decision with its reasons."""
+    file = read_findings_file(given.findings)
+    if file.head_commit != commit_id(given.checkout, given.head):
+        print(f"FAIL\n- {given.findings} is not a review of {given.head}")
+        return 1
+    settings = read_settings(given.checkout, file.base_commit)
+    result = decide_gate(file, settings, given.override_commit)
+    print("PASS" if result.passed else "FAIL")
+    for reason in result.reasons:
+        print(f"- {reason}")
+    if result.warning:
+        print(f"Warning: {result.warning}")
+    return 0 if result.passed else 1
+
+
+def describe_review(file: FindingsFile) -> str:
+    """Lay out a review for a person: its open findings, then how it ended."""
+    lines = []
+    for finding in file.findings:
+        if finding.settled_at:
+            continue
+        lines += [
+            f"{finding.kind}  {finding.path}:{finding.line}  {finding.title}",
+            *(f"    {line}" for line in finding.body.splitlines()),
+            f"    Raised by {', '.join(finding.raised_by)}.",
+            "",
+        ]
+    settled = sum(1 for finding in file.findings if finding.settled_at)
+    if settled:
+        lines.append(f"Settled since the last review: {settled}.")
+    left_out = file.suggestions_left_out + file.pre_existing_left_out
+    if left_out:
+        lines.append(
+            f"Left out of this round: {file.suggestions_left_out} suggestions and "
+            f"{file.pre_existing_left_out} pre-existing defects."
+        )
+    if file.completed:
+        lines.append(f"The review completed. Round {file.rounds}.")
+    else:
+        lines.append(f"The review did not complete: {file.not_completed_reason}")
+    lines.append(
+        f"Cost: ${file.cost_usd:.2f} for this review, "
+        f"${file.pull_request_cost_usd:.2f} for the change so far."
+    )
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

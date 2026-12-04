@@ -12,9 +12,8 @@ merges. The files in this folder are the work in flight.
 - Keep the file current as the work moves, so a new session can continue from it without
   the earlier conversation.
 - When the work is about to merge, move what lasts out of the file: how the app now works
-  goes into `docs/SPEC.md`, and the decisions made go into `docs/DECISIONS.md`. What
-  passes the rule in "Canon" in `AGENTS.md` is drafted for the Canon. Then delete the
-  file.
+  goes into `docs/SPEC.md`, and the decisions made go into `docs/DECISIONS.md`. Then
+  delete the file.
 
 ## File format
 
