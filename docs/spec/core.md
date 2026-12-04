@@ -87,6 +87,12 @@ or from `.env` at this repo's root, which git ignores. `.env.example` lists them
   flagged. The check handles the common cases and is not tested against someone
   trying to get past it. A folder whose name is not valid UTF-8 hides its settings
   from it.
+- A settings file renamed so that its tool no longer reads it, such as `ruff.toml` to
+  `ruff.toml.bak`, is not flagged. A deleted settings file is.
+- An empty `package.json` added in a folder hides the scripts of the one above it from
+  the check for settings the base already has.
+- `_work_files` in `scope.py` and `list_files` in `tools_for_models.py` read file names
+  from git without `-z`, so a name git puts in quotes is not read as it is on disk.
 
 ## Not yet shown by a real review
 

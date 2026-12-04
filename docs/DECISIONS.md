@@ -188,3 +188,22 @@ built.
   to one with a carriage return, then to one that is not valid UTF-8, and each blocked
   the gate. A project's standards or spec can still ask for such values to be handled.
 - Rejected or not built: fixing each such finding as it is raised.
+
+### 2026-12-04: a renamed settings file is left unflagged
+
+- Why: renaming `ruff.toml` to `ruff.toml.bak` is an unusual file name case, and
+  handling such cases one by one is the rabbit hole the review of the change to weakened
+  checks went down. It is listed as a limit in `docs/spec/core.md`.
+- Rejected or not built: a rule that flags a rename whose old name is a tool's settings
+  file and whose new name is not.
+
+### 2026-12-04: the tool is built for people who use it in good faith
+
+- Why: people who run a review are not trying to get past it or doing odd things to
+  their repo on purpose. A defect that needs that is written down as a limit in
+  `docs/spec/core.md` and left.
+- Rejected or not built: fixes for three suggestions from the reviewers. An empty nested
+  `package.json` hides the scripts above it. `_work_files` in `scope.py` and
+  `list_files` in `tools_for_models.py` read git file names without `-z`. The lookup
+  reads the merge base and not the target branch's tip, which is what the spec says it
+  does.
