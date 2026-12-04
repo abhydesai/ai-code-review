@@ -22,7 +22,15 @@ TOOLS: tuple[Tool, ...] = (
     (("eslint.config.*", ".eslintrc*", ".eslintignore"), "eslintConfig"),
     ((".prettierrc*", "prettier.config.*", ".prettierignore"), "prettier"),
     (("vitest.config.*",), ""),
+    # The scripts of a `package.json` in a folder take over from those of one above it.
+    ((), "scripts"),
 )
+# Files in another format that can hold a tool's settings, and the text that shows it.
+INI_FILES = ("setup.cfg", "tox.ini")
+INI_SECTIONS = {
+    "tool.pytest": ("[tool:pytest]", "[pytest]"),
+    "tool.coverage": ("[coverage:",),
+}
 # Files that hold other things too: only a change under these tables is flagged.
 SETTINGS_TABLES = {
     "pyproject.toml": ("tool.ruff", "tool.coverage", "tool.pytest"),
@@ -117,8 +125,9 @@ def _base_has_settings_for(
     Those are the settings a new file or table in the folder would take over from.
     """
     files, table = tool
-    listed = run_git(checkout, "ls-tree", "-r", "--name-only", merge_base)[1]
-    for path in map(PurePosixPath, listed.splitlines()):
+    # Separated by NUL, because git puts an unusual file name in quotes otherwise.
+    listed = run_git(checkout, "ls-tree", "-r", "-z", "--name-only", merge_base)[1]
+    for path in map(PurePosixPath, filter(None, listed.split("\0"))):
         if not folder.is_relative_to(path.parent):
             continue
         if _matches(path.name, files):
@@ -126,6 +135,10 @@ def _base_has_settings_for(
         if path.name in SETTINGS_TABLES:
             tables = _tables(checkout, f"{merge_base}:{path}", path.name)
             if tables.get(table) is not None:
+                return True
+        if path.name in INI_FILES and table in INI_SECTIONS:
+            text = run_git(checkout, "show", f"{merge_base}:{path}")[1]
+            if any(section in text for section in INI_SECTIONS[table]):
                 return True
     return False
 

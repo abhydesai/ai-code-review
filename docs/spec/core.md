@@ -75,11 +75,16 @@ or from `.env` at this repo's root, which git ignores. `.env.example` lists them
   run can still open this repo's `.env` by its path.
 - The spending cap is checked before each call. Reviewers that are mid-call when it is
   reached each finish that call, so a review can end a little over its cap.
-- Any change to a lint or coverage settings file is a critical, and only undoing the
-  change settles it.
+- A change to an existing lint or coverage settings file is a critical, and only
+  undoing the change settles it.
 - Settings added where the base had none for that tool are not flagged, whatever they
   hold. A project that ran a tool on its defaults can loosen it with a first settings
   file, and only a reviewer model would report that. The reviewer's prompt asks for it.
+- The check for settings the base already has reads a tool's own files, the tables of
+  `pyproject.toml` and `package.json`, and the pytest and coverage sections of
+  `setup.cfg` and `tox.ini`. Settings kept anywhere else, such as Vitest's in
+  `vite.config.ts`, are not seen, so a new file that takes over from them is not
+  flagged.
 
 ## Not yet shown by a real review
 

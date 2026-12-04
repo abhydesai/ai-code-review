@@ -11,6 +11,8 @@ without the author's reasoning.
 - The code follows `docs/agents/STANDARDS.md`.
 - The tests cover what is likely to break in this change.
 - No check was weakened or skipped to make the change pass.
+- Code that reads file names from git's output asks for them separated by NUL (`-z`),
+  because git puts an unusual file name in quotes otherwise.
 
 Leave out what the checks already catch, such as formatting and lint.
 

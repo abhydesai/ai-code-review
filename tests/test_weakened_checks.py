@@ -95,6 +95,26 @@ def test_new_settings_are_flagged_when_they_take_over_from_settings_the_base_has
     assert found.path == new_file
 
 
+@pytest.mark.parametrize(
+    ("before", "new_file", "text"),
+    [
+        ({"setup.cfg": "[tool:pytest]\naddopts = -x\n"}, "pytest.ini", "[pytest]\n"),
+        ({"tox.ini": "[coverage:report]\nfail_under = 80\n"}, ".coveragerc", ""),
+        ({"package.json": '{"scripts": {"lint": "eslint ."}}'}, "app/package.json", "{}"),
+        ({'odd "q"/pyproject.toml': PYPROJECT}, 'odd "q"/pytest.ini', ""),
+        ({"ruff.toml": "line-length = 90\n"}, "app/ruff.toml", ""),
+        ({"eslint.config.mjs": "export default [];\n"}, ".eslintignore", "dist\n"),
+    ],
+)
+def test_new_settings_are_flagged_whichever_file_holds_the_base_s_settings(
+    repo: Path, before: dict[str, str | None], new_file: str, text: str
+) -> None:
+    if new_file.endswith("package.json"):
+        text = '{"scripts": {"lint": "eslint . || true"}}'
+    (found,) = _weakened(repo, before, {new_file: text})
+    assert found.path == new_file
+
+
 def test_new_settings_are_not_flagged_when_only_another_folder_has_that_tool_s_settings(
     repo: Path,
 ) -> None:
