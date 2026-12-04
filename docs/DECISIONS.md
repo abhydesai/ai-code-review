@@ -207,3 +207,76 @@ built.
   `list_files` in `tools_for_models.py` read git file names without `-z`. The lookup
   reads the merge base and not the target branch's tip, which is what the spec says it
   does.
+
+### 2026-12-04: the GitHub wrapper is built now, before the count of wrong criticals
+
+- Why: the check starts as advisory, so a wrong critical on a pull request costs a wrong
+  comment and blocks nothing. Reviews on real pull requests are what produce the count,
+  and one review had been made when this was decided. The entry of 2026-12-03 on when
+  the check becomes required stands.
+- Rejected or not built: waiting until reviews of new changes show at most 1 wrong
+  critical in 10 before building the wrapper, as `docs/SPEC.md` said until now.
+
+### 2026-12-04: the `ai-code-review` repo is made public
+
+- Why: a project's workflow must call the reusable workflow in this repo and install the
+  tool from it, and the project's own GitHub token cannot read another private repo.
+- Rejected or not built: a token in each project that can read this repo.
+
+### 2026-12-04: pull requests from forks are not reviewed
+
+- Why: the tool is for the owner's own repos, and a review of a fork's pull request
+  would spend the model keys on a stranger's change.
+- Rejected or not built: reviewing them.
+
+### 2026-12-04: this repo ships the one image file for test runs on GitHub
+
+- Why: the projects that use the tool were started from one template, so one image
+  suits them.
+- Rejected or not built: letting a project bring its own image file from the start.
+
+### 2026-12-04: on GitHub, a finding on a line outside the diff goes in the review's body
+
+- Why: GitHub refuses a comment on a line the diff does not show. The body takes one
+  call that is known to work, and each entry links to its line.
+- Rejected or not built: a comment on the file. Two of the four models in the design
+  panel chose it, and both marked the API's behavior as unverified.
+
+### 2026-12-04: only pull requests into the default branch are reviewed
+
+- Why: the owner's pull requests target `main`, and it avoids the question of which
+  copy of the workflow GitHub runs for another target branch.
+- Rejected or not built: reviewing a pull request stacked on another branch.
+
+### 2026-12-04: a pull request open longer than 90 days starts again as a first round
+
+- Why: the findings file is kept as an artifact, and GitHub deletes artifacts after 90
+  days. Such a pull request is unusual in the owner's repos.
+- Rejected or not built: a longer-lived store for the findings file.
+
+### 2026-12-04: test containers on GitHub hold no system packages and no services
+
+- Why: it is the smaller build. Some projects may have tests that need Redis or
+  Postgres; such a test fails on the base and on the head alike, so it cannot confirm a
+  critical.
+- Rejected or not built: service containers, and a project's own image.
+
+### 2026-12-04: the design of the GitHub wrapper, merged from a first design and a four-model panel
+
+- Why: the owner approved the design in `docs/work/github-wrapper.md`. Its choices: the
+  check is a commit status set by an API call, because a job inside a called workflow
+  shows under a longer name and a manual start attaches its jobs to the default branch;
+  dependencies are installed for the base and for the head; the core gets one option,
+  `--test-launcher`, and knows nothing about containers; a project calls the workflow
+  at `@main`, so a release needs no change in each project.
+- Rejected or not built: the gate job's own result as the check; a check run; one image
+  with the head's dependencies; a cache of installed dependencies; an option in the
+  core that names an image; a version tag in each project; a GitHub App that owns the
+  check; keys held in a GitHub environment.
+
+### 2026-12-04: test runs on GitHub use public images, and this repo ships no image file
+
+- Why: dependencies are installed into a folder and mounted into the test containers,
+  so public images with `uv` and with Node, pinned by digest, do the job. This replaces
+  the entry of 2026-12-04 that this repo ships the one image file.
+- Rejected or not built: an image file in this repo, built and cached per project.

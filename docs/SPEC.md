@@ -158,5 +158,5 @@ that wrote it.
 
 - Core: `ai_code_review/`. Built first, on a person's machine. Detail in
   `docs/spec/core.md`.
-- GitHub wrapper: `.github/workflows/`. Built after reviews of new changes show at most
-  1 wrong critical in 10.
+- GitHub wrapper: `.github/workflows/`. Not built yet. Its design is in
+  `docs/work/github-wrapper.md` while it is being built.

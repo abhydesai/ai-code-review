@@ -1,0 +1,153 @@
+# The GitHub wrapper and the container for test runs
+
+Status: planned
+
+## What and why
+
+`ai-code-review` works on a person's machine and prints its findings. This work makes it
+run on GitHub for every pull request into a project's default branch: it posts the
+findings as review comments and sets a pass or fail check named `AI code review`. The
+container for test runs is part of this work, because on GitHub the code from a pull
+request may run only inside it.
+
+`docs/SPEC.md`, under "The GitHub wrapper", holds what was decided earlier: one reusable
+workflow run from the default branch's copy, a review job with the model keys and no
+write access, a gate job with write access and no keys, nothing posted for a draft, the
+findings log kept as an artifact, and an override started by a person.
+
+This design merges a first design with the specs four models wrote from the same
+requirements on 2026-12-04. The claims about GitHub marked "to check" have not been
+tried; the first build step tries them.
+
+## Spec
+
+### What starts a review
+
+- Each project holds a thin workflow that calls the reusable workflow in this repo at
+  `@main` and passes it the two model keys from the project's Actions secrets. This repo
+  is public, so no token is needed to call the workflow or to install the tool.
+- The event is `pull_request_target`, for a pull request that is opened, reopened, given
+  a new commit or marked ready for review. With this event GitHub runs the default
+  branch's copy of the workflow and hands it the secrets.
+- Skipped, with nothing posted: a draft, a pull request from a fork, and a pull request
+  into a branch other than the default one.
+- A new commit cancels a review of the same pull request that is still running.
+- The base and head commits come from the event, never from `github.sha`.
+- The override is a manual start (`workflow_dispatch`) with the pull request's number
+  and a commit. The commit must be the pull request's head.
+
+### The review job
+
+Holds the model keys and read access only.
+
+1. Check out this repo for the tool, and fetch the pull request's commits as git data.
+   No file from the pull request is run on the runner outside a container.
+2. Download the findings file of the last review of this pull request, if there is one.
+3. If that file is a completed review of the same head commit, skip to the upload. An
+   override of a reviewed commit therefore calls no model.
+4. Prepare the dependencies (below).
+5. Run `ai-code-review run` with the base, the head, the last findings file and the
+   test launcher. Only this step has the model keys in its environment.
+6. Upload the findings file as an artifact named after the pull request, whether or not
+   the review completed.
+
+### The container for test runs
+
+- The core gets one new option, `--test-launcher <executable>`. With it, the core
+  starts each test run by calling the executable with the side (`base` or `head`), the
+  folder of the copy it made and the test command. Without it, test runs are made as
+  they are today. The core knows nothing about containers.
+- The launcher lives in the wrapper. It runs the test command with `docker run`, with
+  no network and no environment from the job, and returns the command's exit code. A
+  run that cannot be started stops the review as not completed.
+- Dependencies are installed once for the base and once for the head, each in a
+  container that has the network and no keys: `uv sync --frozen`, and
+  `npm ci --ignore-scripts` where there is a `package-lock.json`. When the lock files
+  of both sides are the same, one set serves both.
+- Each test container gets its side's installed dependencies mounted read-only.
+- The images are public ones with `uv` and with Node, pinned by digest. This repo
+  ships no image file, and nothing is built or cached. Every review pays for one
+  install.
+
+### The gate job
+
+Holds write access to the pull request and to commit statuses, and no model keys. It
+never checks out the pull request's code. It runs when the review job failed too.
+
+1. Download the findings file the review job uploaded.
+2. Run `ai-code-review gate` on it, with `--override-commit` on a manual start.
+3. Post one review on the pull request, of the kind that only comments. It never
+   approves and never asks for changes.
+4. Set the commit status `AI code review` on the head commit: success only when the
+   gate passed, failure in every other case, a missing findings file included. The
+   status links to the workflow run.
+
+### Where each finding is posted
+
+- A finding on a line the diff shows is a comment on that line.
+- Every other finding is listed in the body of the review with its file's path, and a
+  link to the line when it has one. That covers a finding without a line, such as a
+  changed settings file, and a finding on a line outside the diff, such as most
+  pre-existing defects.
+- A comment GitHub refuses is moved to the body. No finding is dropped.
+- Each posted finding carries a hidden marker with the finding's `id`. A later round,
+  or a rerun, posts only findings with no marker on the pull request yet.
+- The body of the review also says PASS or FAIL with the gate's reasons, the round,
+  each earlier critical as open or settled, how many findings were left out by the
+  limits, and what the review cost.
+
+### The posting code
+
+A package of its own in this repo, `github_wrapper/`, standard library only. The core
+imports nothing from it. The GitHub API sits behind one interface, which the tests
+replace with a fake.
+
+### The findings file between rounds
+
+The newest artifact for the same pull request that a run of this workflow wrote. The
+review job looks it up through GitHub's API by the artifact's name.
+
+### Known limits, to move to `docs/spec/core.md` or the wrapper's spec when built
+
+- A pull request can add a workflow of its own that sets a status named
+  `AI code review` or reads the repo's secrets. The tool is built for good-faith use.
+- GitHub deletes an artifact after 90 days. A pull request open longer loses its
+  findings file, and its next review starts as a first round.
+- The test containers hold Python, `uv`, Node and the project's packages. A test that
+  needs a system package or a running service, such as Postgres or Redis, fails in
+  them on the base and on the head alike, so it cannot confirm a critical. Some
+  projects may have such tests.
+- Dependencies are installed with the network and without keys, so an install script
+  of a Python package could reach the network.
+
+## Plan
+
+- [ ] Try GitHub's behavior in a scratch repo with placeholder workflows, and write
+      each result here:
+      - a commit status set with the Actions token shows on the pull request and can be
+        made required;
+      - `pull_request_target` runs the default branch's copy of the thin workflow;
+      - a job in a called workflow can narrow the permissions the caller grants;
+      - which fields of a run tell a run of this workflow from another;
+      - `uv run` uses a mounted `.venv` without the network, and Vitest runs with a
+        read-only `node_modules`.
+- [ ] The core's `--test-launcher` option. New version.
+- [ ] The launcher and the dependency install, tested with Docker in CI.
+- [ ] `github_wrapper/`: reading the request, the last findings file, placing and
+      posting findings, the status.
+- [ ] The reusable workflow and the thin workflow that calls it.
+- [ ] Make this repo public, after a look through its git history.
+- [ ] Try it on a pull request in this repo, then in `llm-gateway-template`.
+- [ ] Add the thin workflow to `agent-repo-template`.
+- [ ] Move what lasts into `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/DECISIONS.md`
+      and `CHANGELOG.md`, and delete this file.
+
+## Open questions
+
+None. The owner approved this design on 2026-12-04.
+
+## Notes for the next session
+
+Written and approved on 2026-12-04. Nothing is built. The next step is the first item
+of the plan, which needs a scratch repo on GitHub. The panel's four specs and their comparison
+are in `panels/2026-12-04-github-wrapper-design/` on the owner's machine.
