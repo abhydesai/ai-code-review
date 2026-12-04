@@ -17,6 +17,7 @@ from ai_code_review.models import (
 from ai_code_review.run_git import run_git
 from ai_code_review.scope import Scope
 from ai_code_review.settings import Settings
+from ai_code_review.test_runs import CannotRunTests
 from ai_code_review.tools_for_models import file_tools, run_test_tool
 
 PROMPTS = Path(__file__).parent / "prompts"
@@ -56,7 +57,7 @@ def review_change(
         try:
             answer = ask(OPENROUTER, model, system, prompt, tools, spending)
             found = _candidates(checkout, scope.head_commit, model, answer)
-        except (ModelError, *BROKEN_BY_WHAT_IT_WAS_GIVEN):
+        except (ModelError, CannotRunTests, *BROKEN_BY_WHAT_IT_WAS_GIVEN):
             report(f"{model} did not answer; ${spending.spent_usd:.2f} spent so far")
             raise
         number = counted(len(found), "finding")
@@ -72,6 +73,8 @@ def review_change(
             candidates += answer.result()
         except ModelError as error:
             problems.append(f"{model} did not answer: {error}")
+        except CannotRunTests as error:
+            problems.append(f"a test run {model} asked for could not be made: {error}")
         except BROKEN_BY_WHAT_IT_WAS_GIVEN as error:
             problems.append(
                 f"{model} did not answer: its answer broke the core: {error!r}"

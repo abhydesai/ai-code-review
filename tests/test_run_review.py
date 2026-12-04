@@ -16,6 +16,7 @@ from ai_code_review.models import ModelError
 from ai_code_review.run_review import run_review
 from ai_code_review.scope import ScopeError
 from ai_code_review.settings import read_settings
+from ai_code_review.test_runs import TEST_LAUNCHER_VARIABLE
 from tests.made_up_models import MadeUpModels, findings_answer
 from tests.temporary_git_repo import commit_files, start_repo
 
@@ -287,6 +288,24 @@ def test_a_reproduction_that_cannot_be_run_at_all_leaves_the_review_not_complete
     file = run_review(repo, base, head, ask=models)
     assert not file.completed
     assert "could not be run" in file.not_completed_reason
+
+
+def test_an_earlier_critical_that_cannot_be_run_again_stops_the_review_and_stays_settled(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base, first = _first_round(repo)
+    fixed = commit_files(repo, {"app.py": RIGHT, "notes.md": "Fixed.\n"})
+    earlier = MadeUpModels({"model-a": [findings_answer()]})
+    second = run_review(repo, base, fixed, previous=first, ask=earlier)
+    assert second.findings[0].settled_at == fixed
+    head = commit_files(repo, {"notes.md": "More.\n"})
+    monkeypatch.setenv(TEST_LAUNCHER_VARIABLE, str(repo / "no-such-launcher"))
+    models = MadeUpModels({"model-a": [findings_answer()]})
+    third = run_review(repo, base, head, previous=second, ask=models)
+    assert not third.completed
+    assert "could not be run again" in third.not_completed_reason
+    assert models.asked == []
+    assert third.findings[0].settled_at == fixed
 
 
 def test_a_review_reports_each_step_as_it_ends(repo: Path) -> None:

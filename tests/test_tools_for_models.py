@@ -9,6 +9,7 @@ import pytest
 
 from ai_code_review.models import Tool
 from ai_code_review.settings import Settings
+from ai_code_review.test_runs import CannotRunTests
 from ai_code_review.tools_for_models import file_tools, run_test_tool
 from tests.temporary_git_repo import commit_files, start_repo
 
@@ -69,3 +70,19 @@ def test_a_model_gets_both_results_of_a_test_run_and_only_its_number_of_runs(
     assert "No test runs are left" in tool.run(arguments)
     another_models_tool = run_test_tool(repo, base, head, settings)
     assert "On the base: passed" in another_models_tool.run(arguments)
+
+
+def test_a_test_run_that_cannot_be_made_at_all_is_an_error_and_not_a_refusal(
+    repo: Path,
+) -> None:
+    base = commit_files(repo, {"app.py": "a = 1\n"})
+    head = commit_files(repo, {"app.py": "a = 2\n"})
+    settings = replace(Settings(), test_commands=("no-such-runner",))
+    tool = run_test_tool(repo, base, head, settings)
+    arguments = {
+        "test_path": "check_it.py",
+        "test_text": "import app\n",
+        "test_command": "no-such-runner",
+    }
+    with pytest.raises(CannotRunTests):
+        tool.run(arguments)

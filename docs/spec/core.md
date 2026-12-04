@@ -55,10 +55,12 @@ prints PASS or FAIL with the reasons, and exits with 0 or 1.
   tests in a container. Without the variable, test runs are made directly.
 - Verification. A run counts as a failed test only when it leaves with exit code 1
   inside the time limit. A test run the core cannot make at all, such as a command that
-  will not start, stops the review as not completed when it is the verifier's
-  reproduction. When a reviewer asked for the run, the reviewer is told it was refused.
-  When it is the rerun of an earlier critical, that critical stays open. A run refused
-  for what the model asked makes the candidate a suggestion. A refusal by the verifier's
+  will not start, stops the review as not completed, whether a reviewer asked for the
+  run, it is the verifier's reproduction or it is the rerun of an earlier critical.
+  When the rerun stops the review, no model is called and the earlier criticals stay
+  as the last review left them. A run refused for what the model asked is reported to
+  the reviewer that asked, makes the verifier's candidate a suggestion, and leaves an
+  earlier critical open. A refusal by the verifier's
   model stops the review as not completed. The file a reproduction names as the source
   of its input must exist at the head commit or be one the verifier was given, such as
   the work's file after its deletion.

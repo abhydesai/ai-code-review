@@ -288,3 +288,14 @@ built.
   2026-12-04 on the design of the GitHub wrapper.
 - Rejected or not built: an option on `run`, which would have to be passed through
   every step between the command line and the test run.
+
+### 2026-12-04: a test run that cannot be made at all stops the review in every place
+
+- Why: the first review of the test launcher found that a broken launcher, such as
+  Docker failing on GitHub, let a review complete and pass with no test run, and
+  reopened a settled critical when its rerun could not start. Now a reviewer's run, the
+  verifier's reproduction and the rerun of an earlier critical all stop the review as
+  not completed.
+- Rejected or not built: telling the reviewer the run was refused and going on. The
+  cost accepted: on a person's machine a missing tool such as `uv` now stops the review.
+

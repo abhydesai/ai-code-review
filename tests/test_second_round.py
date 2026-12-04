@@ -13,7 +13,7 @@ from ai_code_review.second_round import (
     lines_changed_since,
 )
 from ai_code_review.settings import Settings
-from ai_code_review.test_runs import RefusedTestRun, RunResult
+from ai_code_review.test_runs import CannotRunTests, RefusedTestRun, RunResult
 from tests.temporary_git_repo import commit_files, start_repo
 
 SETTINGS = Settings()
@@ -76,6 +76,16 @@ def test_a_reproduction_that_cannot_be_rerun_leaves_the_critical_open(repo: Path
         repo, _previous(CRITICAL), head, (), SETTINGS, refuse
     )
     assert carried.settled_at == ""
+
+
+def test_a_rerun_that_cannot_be_made_at_all_is_an_error(repo: Path) -> None:
+    head = commit_files(repo, {"app.py": "a\n"})
+
+    def cannot(*arguments: Any) -> RunResult:
+        raise CannotRunTests("docker could not be started")
+
+    with pytest.raises(CannotRunTests):
+        carry_earlier_criticals(repo, _previous(CRITICAL), head, (), SETTINGS, cannot)
 
 
 def test_only_criticals_are_carried_and_a_settled_one_keeps_when_it_was_settled(

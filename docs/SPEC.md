@@ -37,7 +37,8 @@ not exist yet:
 
 - The GitHub wrapper. Nothing is posted and no check is set.
 - `ai-code-review stats`.
-- The container for test runs. Every test run is made directly on the machine.
+- The container for test runs. A test run is made directly on the machine, unless the
+  environment names a test launcher, as `docs/spec/core.md` describes.
 - The lookup for a claim that a package version or a URL does not exist. Every such
   claim is dropped.
 

@@ -61,15 +61,25 @@ def run_review(
         min(settings.spending_cap_per_review_usd, left_for_the_pull_request)
     )
     carried: tuple[Finding, ...] = ()
+    reason, new = "", ()
     if previous:
         now = {finding_id(check.path, check.anchor) for check in weakened}
-        carried = carry_earlier_criticals(checkout, previous, head_commit, now, settings)
-        still_open = sum(1 for finding in carried if not finding.settled_at)
-        earlier = counted(len(carried), "earlier critical")
-        report(f"{earlier} checked again, {still_open} still open")
-    reason, new = _review(
-        checkout, scope, settings, weakened, previous, spending, ask, report
-    )
+        try:
+            carried = carry_earlier_criticals(
+                checkout, previous, head_commit, now, settings
+            )
+        except CannotRunTests as error:
+            # The earlier criticals are kept as the last review left them.
+            carried = tuple(f for f in previous.findings if f.kind == "critical")
+            reason = f"an earlier critical could not be run again: {error}"
+        else:
+            still_open = sum(1 for finding in carried if not finding.settled_at)
+            earlier = counted(len(carried), "earlier critical")
+            report(f"{earlier} checked again, {still_open} still open")
+    if not reason:
+        reason, new = _review(
+            checkout, scope, settings, weakened, previous, spending, ask, report
+        )
     carried_ids = {finding.id for finding in carried}
     findings = (*carried, *(f for f in new if f.id not in carried_ids))
     kept, suggestions_left_out, pre_existing_left_out = _within_limits(findings, settings)

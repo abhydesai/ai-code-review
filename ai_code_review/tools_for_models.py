@@ -7,7 +7,6 @@ from ai_code_review.models import Tool
 from ai_code_review.run_git import run_git
 from ai_code_review.settings import Settings
 from ai_code_review.test_runs import (
-    CannotRunTests,
     RefusedTestRun,
     RunResult,
     run_test_on_head_and_base,
@@ -93,7 +92,7 @@ def run_test_tool(
                 str(arguments.get("test_command", "")),
                 settings.test_commands,
             )
-        except (RefusedTestRun, CannotRunTests) as refused:
+        except RefusedTestRun as refused:
             return f"The run was refused: {refused}. Test runs left: {runs_left[0]}."
         return (
             f"On the head commit: {describe_run(head)}\n\n"

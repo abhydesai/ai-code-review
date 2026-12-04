@@ -63,10 +63,14 @@ Holds the model keys and read access only.
   to be passed through every step between the command line and the test run.
 - At the time limit the core kills the launcher, and a killed `docker run` leaves its
   container running. The launcher therefore stops its container a few seconds before
-  the limit it is given.
+  the limit it is given. It then leaves with an exit code other than 0 and 1, because
+  the core reads 1 as a failed test.
 - The launcher lives in the wrapper. It runs the test command with `docker run`, with
   no network and no environment from the job, and returns the command's exit code. A
-  run that cannot be started stops the review as not completed.
+  run that cannot be started stops the review as not completed, in the core, from
+  version 2026.12.4.4.
+- The base side is the commit where the pull request left the default branch, because
+  that is where the core runs base-side tests. It is not the default branch's tip.
 - Dependencies are installed once for the base and once for the head, each in a
   container that has the network and no keys: `uv sync --frozen`, and
   `npm ci --ignore-scripts` where there is a `package-lock.json`. When the lock files
@@ -138,6 +142,13 @@ review job looks it up through GitHub's API by the artifact's name.
 - [ ] The reusable workflow and the thin workflow that calls it.
 - [ ] Make this repo public, after a look through its git history.
 - [ ] Try it on a pull request in this repo, then in `llm-gateway-template`.
+- [ ] A README section, "Run it on every pull request": copy the thin workflow, add the
+      two keys as Actions secrets, open a pull request. It says the check can be made
+      required only on a public repo or with GitHub Pro. Written in the change that
+      adds the workflow.
+- [ ] A second diagram, an SVG in `docs/images/`, for the path on GitHub: the pull
+      request, the review job, the test containers, the findings artifact and the gate
+      job.
 - [ ] Add the thin workflow to `agent-repo-template`.
 - [ ] Move what lasts into `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/DECISIONS.md`
       and `CHANGELOG.md`, and delete this file.

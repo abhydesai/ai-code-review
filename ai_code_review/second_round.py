@@ -9,7 +9,6 @@ from ai_code_review.run_git import is_commit
 from ai_code_review.scope import ScopeError, diff_between, parse_diff
 from ai_code_review.settings import Settings
 from ai_code_review.test_runs import (
-    CannotRunTests,
     RefusedTestRun,
     RunResult,
     file_exists_at,
@@ -36,6 +35,7 @@ def carry_earlier_criticals(
     One with a reproduction is settled while the reproduction passes on the new head.
     A weakened check is open while the change still weakens it, and settled otherwise.
     Both are checked again at every review, so a defect that comes back is open again.
+    A rerun that cannot be made at all raises `CannotRunTests`.
     """
     carried = []
     for finding in previous.findings:
@@ -118,6 +118,6 @@ def _reproduction_passes(
             reproduction.test_command,
             settings.test_commands,
         )
-    except (RefusedTestRun, CannotRunTests):
+    except RefusedTestRun:
         return False
     return result.passed

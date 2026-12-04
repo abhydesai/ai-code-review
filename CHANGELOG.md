@@ -8,6 +8,10 @@ version is first.
 - The environment variable `AI_CODE_REVIEW_TEST_LAUNCHER` can name an executable that
   starts each test run in place of the core, for example in a container. Without it,
   nothing changes.
+- A test run that cannot be made at all, such as a test command that is not installed,
+  now stops the review as not completed wherever it happens. Before, a reviewer was
+  told its run was refused and the review went on, and an earlier critical whose rerun
+  could not start was reopened.
 
 ## 2026.12.4.3
 

@@ -11,6 +11,7 @@ from ai_code_review.models import OPENROUTER, ModelError, Spending, Tool
 from ai_code_review.review import describe_change, review_change
 from ai_code_review.scope import Scope, read_scope
 from ai_code_review.settings import Settings
+from ai_code_review.test_runs import CannotRunTests
 from tests.made_up_models import MadeUpModels, findings_answer
 from tests.temporary_git_repo import commit_files, start_repo
 
@@ -152,3 +153,22 @@ def test_a_reviewer_that_answers_or_fails_is_reported_with_the_spending(
         "model-b did not answer",
         "model-c answered: 0 findings",
     ]
+
+
+def test_a_test_run_a_reviewer_asked_for_that_cannot_be_made_stops_the_review(
+    repo: Path,
+) -> None:
+    def ask(
+        provider: str,
+        model: str,
+        system: str,
+        prompt: str,
+        tools: Sequence[Tool],
+        spending: Spending,
+    ) -> str:
+        if model == "model-a":
+            raise CannotRunTests("no-such-runner could not be started")
+        return '{"findings": []}'
+
+    result = review_change(repo, _change(repo), SETTINGS, Spending(5.0), ask)
+    assert "model-a asked for could not be made" in result.not_completed_reason
