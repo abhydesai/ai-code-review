@@ -87,6 +87,10 @@ input of the next: it carries the open criticals, the count of rounds and the co
 By default the program runs a model's test with pytest or Vitest, so the project under
 review needs one of them set up.
 
+A review works best on a small change. Each reviewer reads the whole diff at once, and
+a reviewer given too much to read can make mistakes. For large work, review each stage
+as it is finished.
+
 ## Settings
 
 A project may carry one optional file, `.ai-code-review.toml`, at its root. It can set the
