@@ -187,12 +187,17 @@ def _check_finding(finding: Finding) -> None:
     if finding.kind == "critical":
         _check_critical(finding, where)
     reproduction = finding.reproduction
-    fails_on_both = (
+    if finding.kind == "pre_existing" and not (
         reproduction and reproduction.failed_on_head and reproduction.failed_on_base
-    )
-    if finding.kind == "pre_existing" and reproduction and not fails_on_both:
+    ):
         raise FindingsError(
             f"{where} is pre-existing, so its reproduction fails on head and on base"
+        )
+    if reproduction and (
+        reproduction.input_source not in INPUT_SOURCES or not reproduction.input_reference
+    ):
+        raise FindingsError(
+            f"{where} must name where its reproduction's input comes from"
         )
 
 
@@ -201,15 +206,9 @@ def _check_critical(finding: Finding, where: str) -> None:
     if not finding.evidence:
         raise FindingsError(f"{where} is critical without evidence the core checked")
     reproduction = finding.reproduction
-    if reproduction is None:
-        return
-    if not reproduction.failed_on_head or reproduction.failed_on_base:
+    if reproduction and (not reproduction.failed_on_head or reproduction.failed_on_base):
         raise FindingsError(
             f"{where} is critical, so its reproduction fails on head and passes on base"
-        )
-    if reproduction.input_source not in INPUT_SOURCES or not reproduction.input_reference:
-        raise FindingsError(
-            f"{where} must name where its reproduction's input comes from"
         )
 
 

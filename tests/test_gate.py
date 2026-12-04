@@ -21,22 +21,28 @@ SUGGESTION = Finding(
     body="Rename it.",
     raised_by=("a/model",),
 )
+REPRODUCTION = Reproduction(
+    test_path="tests/test_total.py",
+    test_text="def test_total():\n    assert False\n",
+    test_command="uv run pytest",
+    input_source="spec",
+    input_reference="docs/SPEC.md:12",
+    failed_on_head=True,
+    failed_on_base=False,
+)
 CRITICAL = replace(
     SUGGESTION,
     id="bbb222",
     kind="critical",
     evidence="reproduction",
-    reproduction=Reproduction(
-        test_path="tests/test_total.py",
-        test_text="def test_total():\n    assert False\n",
-        test_command="uv run pytest",
-        input_source="spec",
-        input_reference="docs/SPEC.md:12",
-        failed_on_head=True,
-        failed_on_base=False,
-    ),
+    reproduction=REPRODUCTION,
 )
-PRE_EXISTING = replace(SUGGESTION, id="ccc333", kind="pre_existing")
+PRE_EXISTING = replace(
+    CRITICAL,
+    id="ccc333",
+    kind="pre_existing",
+    reproduction=replace(REPRODUCTION, failed_on_base=True),
+)
 
 
 def _completed(*findings: Finding, rounds: int = 0) -> FindingsFile:

@@ -217,13 +217,29 @@ def test_candidates_about_different_lines_or_files_stay_apart_in_their_order() -
     assert fold_candidates(candidates) == tuple(candidates)
 
 
-def test_a_pre_existing_finding_whose_reproduction_does_not_fail_on_both_is_refused() -> (
+ON_BOTH = replace(REPRODUCTION, failed_on_base=True)
+PRE_EXISTING = replace(CRITICAL, kind="pre_existing", reproduction=ON_BOTH)
+
+
+def test_a_pre_existing_finding_with_a_reproduction_that_fails_on_both_is_accepted() -> (
     None
 ):
-    on_both = replace(REPRODUCTION, failed_on_base=True)
-    pre_existing = replace(CRITICAL, kind="pre_existing", reproduction=on_both)
-    file = replace(COMPLETED, findings=(pre_existing,))
+    file = replace(COMPLETED, findings=(PRE_EXISTING,))
     assert parse_findings_file(_as_written(file)) == file
-    only_on_head = replace(pre_existing, reproduction=REPRODUCTION)
-    with pytest.raises(FindingsError, match="pre-existing"):
-        parse_findings_file(_as_written(replace(COMPLETED, findings=(only_on_head,))))
+
+
+@pytest.mark.parametrize(
+    "finding",
+    [
+        replace(PRE_EXISTING, reproduction=REPRODUCTION),
+        replace(PRE_EXISTING, reproduction=replace(ON_BOTH, failed_on_head=False)),
+        replace(PRE_EXISTING, evidence="", reproduction=None),
+        replace(PRE_EXISTING, reproduction=replace(ON_BOTH, input_source="made_up")),
+        replace(PRE_EXISTING, reproduction=replace(ON_BOTH, input_reference="")),
+    ],
+)
+def test_a_pre_existing_finding_needs_a_reproduction_with_a_real_input_failing_on_both(
+    finding: Finding,
+) -> None:
+    with pytest.raises(FindingsError):
+        parse_findings_file(_as_written(replace(COMPLETED, findings=(finding,))))

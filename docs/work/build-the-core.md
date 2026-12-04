@@ -76,7 +76,7 @@ Parts that need no model come first, so most of the core is tested before any pa
 - [x] The most findings per round: 15 suggestions and 5 pre-existing defects, with the
       count of those left out
 - [x] `cli.py`, and the `ai-code-review` command in `pyproject.toml`
-- [ ] One real review of a small change in this repo, after the user approves the models
+- [x] One real review of a small change in this repo, after the user approves the models
       and the expected cost
 - [x] Review the work as `docs/agents/REVIEW.md` describes, and fix what it finds
 - [ ] Close this file
@@ -87,20 +87,28 @@ Parts that need no model come first, so most of the core is tested before any pa
 
 ## Notes for the next session
 
-Everything but the real review is built and tested against made-up model replies. No
-paid call has been made. Next is one real review of a small change in this repo, which
-needs the user's yes with the models and the expected cost named.
+The first real review ran on Dec 4 2026, of commit `5116d17` against `a2b1425`. It
+completed for $0.65 with three suggestions and no critical, and the gate passed.
 
-What only a real review can show:
+What that run showed:
 
-- Whether OpenRouter's reply carries `usage.cost` for all three reviewers. The core
-  stops a review as not completed when a reply has no cost, because the spending caps
-  depend on it.
-- Whether each reviewer answers with the JSON object the prompt asks for. An answer that
-  is not that object counts as the reviewer not answering.
-- The Anthropic prices in `models.py`, which were not read from a bill.
+- All three reviewers answered with the JSON object asked for, and OpenRouter's replies
+  carried the cost.
+- Two reviewers raised the same two findings, and each pair was folded into one.
+- The command printed nothing for several minutes, until the end.
+
+What it did not show, because no reviewer claimed a critical:
+
+- A call to the verifier through the Anthropic API, and the prices in `models.py`.
+- A reproduction written by a model and run by the core.
 - A Vitest run. A copy of the code for a test run holds only committed files and borrows
   the checkout's `node_modules` folder when there is one.
+
+Its three suggestions, all about `findings.py` and not yet acted on:
+
+- A pre-existing finding is accepted without a reproduction.
+- The test of the new rule does not cover a reproduction that fails on base only.
+- A pre-existing finding's reproduction is not checked for where its input comes from.
 
 Limits of the rules as built, to look at in the replay on past changes:
 
