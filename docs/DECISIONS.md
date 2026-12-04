@@ -161,3 +161,9 @@ built.
   `agent-repo-template`. `ai-code-review --version` prints it and each findings file
   records it.
 - Rejected or not built: a new version for a change to the documents alone.
+
+### 2026-12-04: a reviewer reports a defect that was there before the change, as a suggestion
+
+- Why: the person would want to know of it, and a suggestion never fails the check. Four
+  models read the earlier prompt two ways on this, so the prompt now says it.
+- Rejected or not built: telling reviewers to leave such a defect out.

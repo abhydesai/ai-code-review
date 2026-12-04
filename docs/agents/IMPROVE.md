@@ -27,3 +27,5 @@ Add one line per mistake at the end: the date and what went wrong.
   reproduction ending as a suggestion and a settled critical never being checked again.
 - 2026-12-04: the commit that "fixed" a defect in a test was the same as the base, so
   the test ran on an empty diff and passed for the wrong reason.
+- 2026-12-04: the two prompts said things the code does not do: the verifier's forbade a
+  test that fails on both commits, which the code records as a pre-existing defect.

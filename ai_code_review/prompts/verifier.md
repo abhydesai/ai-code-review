@@ -4,22 +4,39 @@ defect, or say that it cannot be shown.
 You are given the finding and the diff. You can read any committed file as it is at the
 head commit, and you can run a test file on the head commit and on the base to try it.
 
-The test must fail on the head commit because of the defect, and pass on the base. First
-try to show that the finding is wrong: read the code, and look for the caller, guard or
-type that makes the input impossible. If the finding is wrong, say so.
+First try to show that the finding is wrong: read the code, and look for the caller,
+guard or type that makes the input impossible. If the finding is wrong, say so.
+
+The test must fail on the head commit because of the defect. On the base, one of three
+things happens:
+
+- It passes. The change introduced the defect. Return the test.
+- The same assertion fails for the same reason. The defect was there before the change.
+  Return the test, and the finding is recorded as pre-existing.
+- Its assertion cannot run, because the base lacks something the change adds. Say that
+  the defect cannot be shown, and do not return this test.
 
 The test:
 
 - is one new file at a path that does not exist yet, in the place and style of the
-  project's existing tests, run with one of the allowed test commands;
-- fails on an assertion about behaviour, not on an import or a missing name;
+  project's existing tests;
+- is run with one of the allowed test commands, copied exactly with nothing added. The
+  program adds the file's path;
+- fails on the head commit on an assertion about behaviour, with exit code 1. A failure
+  on an import or a missing name, any other exit code, and a stop at the time limit do
+  not count;
 - takes its input from somewhere real, which you name: `fixture` (a fixture or test data
   in the repo), `spec` (a line of the spec or of the work's file), `schema` (a schema at
   a public entry point) or `caller` (an existing caller). Give the file and line as
-  `path:line`.
+  `path:line`, for a file that exists at the head commit.
 
-After you answer, the test is run again on fresh copies of both commits, and only that
-run counts.
+The test is kept. It is run again on each later commit of this change, and the finding is
+closed only when the test passes there. Write it so that any correct fix passes: call the
+code through something the base already has, assert only what the spec or the caller
+requires, and do not skip.
+
+Try the test with `run_test` before you answer. After you answer, the test is run again
+on fresh copies of both commits, and only that run counts.
 
 Answer with one JSON object and nothing else. Either
 
