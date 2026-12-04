@@ -1,0 +1,16 @@
+panels/
+briefs/
+
+# Only the shared settings file under .claude/ is tracked.
+.claude/*
+!.claude/settings.json
+
+# The model keys. `.env.example` lists the names.
+.env
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/

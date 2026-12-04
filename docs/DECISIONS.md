@@ -1,0 +1,120 @@
+# Decisions
+
+A dated log of decisions about this repo: what was chosen, and what was turned down or not
+built.
+
+## Keeping this log
+
+- Add an entry when the user decides for or against something that someone might later
+  question or redo, for example a feature that was considered and not built. Leave out
+  routine implementation detail.
+- Add new entries at the end. Don't edit old entries. To reverse a decision, add a new
+  entry that names the one it replaces.
+- Before proposing a new approach or feature, search this file for an earlier decision on
+  it.
+- When this file gets long, move the older entries to `docs/decisions/` and link to them
+  from here.
+- This log holds the project's own choices. The few that someone outside the project
+  team would want to know six months from now are also drafted for the Canon, as
+  `AGENTS.md` describes.
+
+## Entry format
+
+```markdown
+### YYYY-MM-DD: the decision in one sentence
+
+- Why: the reason, in a sentence or two.
+- Rejected or not built: what was turned down, and why.
+```
+
+## Log
+
+### 2026-12-03: the project is named `ai-code-review`
+
+- Why: it says what the thing does, and needs no explanation on a pull request.
+- Rejected or not built: "Crosscheck", a coined name that would need explaining.
+
+### 2026-12-03: a core with nothing GitHub-specific, and a GitHub wrapper around it
+
+- Why: the same review runs on a person's machine before a push and on GitHub, under one
+  set of rules.
+- Rejected or not built: the review written as prompts inside a GitHub workflow.
+
+### 2026-12-03: the gate fails at six rounds and warns at three
+
+- Why: more than six rounds usually means the implementation or the spec has a problem,
+  and a person should look.
+- Rejected or not built: a cap of four.
+
+### 2026-12-03: area notes live in one file, `docs/agents/AREAS.md`, in each project
+
+- Why: one file is the least to maintain, and it is absent until a repeated finding
+  needs it.
+- Rejected or not built: a folder of notes with an index; an index inside a settings
+  file.
+
+### 2026-12-03: the check becomes required after 20 pull requests and 15 checked criticals with at most 1 wrong in 10
+
+- Why: the check should block a merge only once its criticals are nearly always real.
+  The person changes the branch rules by hand.
+- Rejected or not built: 20 pull requests with 15 wrong in 100; 50 pull requests with 1
+  wrong in 20.
+
+### 2026-12-03: a project may carry one optional settings file, `.ai-code-review.toml`, and three rules no settings file can change
+
+- Why: projects differ in their test commands, excluded paths and budgets. The three
+  fixed rules (an incomplete review is never a pass, a critical needs evidence the core
+  checked, settings are read from the base branch) keep a settings file from weakening
+  the gate.
+- Rejected or not built: named levels that set several settings at once; a risk paths
+  setting, which nothing depends on while every change gets all three reviewers.
+
+### 2026-12-03: the default spending caps are $2 for one review and $10 for one pull request
+
+- Why: a review that runs away should stop on its own. Both amounts are estimates made
+  before any review was measured, to be corrected after the replay on past changes.
+- Rejected or not built: no default cap until the replay has measured the cost.
+
+### 2026-12-03: by default a round reports every critical, at most 15 suggestions and at most 5 pre-existing defects
+
+- Why: a critical has evidence the core checked, so none is left out. A long list of
+  the other two kinds gets skimmed.
+- Rejected or not built: a limit of 10 suggestions; one limit across all three kinds.
+
+### 2026-12-03: by default the core runs only pytest and Vitest as reproductions
+
+- Why: they are the unit test runners `docs/agents/CHECKS.md` gives every project
+  started from the template. Any other command needs a line in the project's settings
+  file.
+- Rejected or not built: Playwright in the default, because end-to-end tests are slow
+  and need a browser and a running app; no default, with every project listing its
+  commands.
+
+### 2026-12-03: by default three models review every change and a Claude model verifies
+
+- Why: Claude Code writes most of the code, so a Claude reviewer would share the
+  author's blind spots. The reviewers are `openai/gpt-6.2-sol`, `google/gemini-4-carbon`
+  and `moonshotai/kimi-k3.1-pro`, and the verifier is `claude-opus-5-5`. Each OpenAI and
+  Anthropic model is one tier below its vendor's most expensive. Every change is
+  therefore sent to OpenAI, Google and Moonshot through OpenRouter.
+- Rejected or not built: one reviewer with a second model only on risk paths; a Claude
+  model among the reviewers; `openai/gpt-6.2-astra` and `anthropic/claude-fable-5.2`,
+  for cost; `z-ai/glm-5.3`, which was slow in earlier use, and
+  `deepseek/deepseek-v4-pro-0813`, most of whose criticals in an earlier review were not
+  real.
+
+### 2026-12-03: on GitHub the review runs from the default branch's copy of the workflow
+
+- Why: a pull request that edits the workflow does not change the review that judges
+  it, and cannot use it to post a passing result or print the model keys.
+- Rejected or not built: running the pull request's own copy. The cost accepted is that
+  a change to the review workflow takes effect only after it is merged.
+
+### 2026-12-03: reviewers have no shell and no web access, and one tool that runs a test file
+
+- Why: a reviewer needs to test a suspicion before raising it. The tool runs a test file
+  the model wrote with an allowed test command, on the head commit and on the base, with
+  no model keys and no network. A model cannot run any other command, so it cannot
+  install packages, alter the checkout or send code out.
+- Rejected or not built: a general shell; web access; reviewers that only read, with the
+  verifier alone writing tests.
