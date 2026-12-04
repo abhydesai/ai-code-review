@@ -96,6 +96,15 @@ As built, in `github_wrapper/`:
   `package-lock.json` sits in a subfolder gets no packages. To add to the known limits.
 - When both sides share one install and the head moves the package to another folder
   without changing `uv.lock`, the base cannot import it. To add to the known limits.
+- Only a test command that starts with `uv` or `npx` runs on GitHub. A project that
+  sets another test command gets reviews that stop as not completed. To add to the
+  known limits.
+- Packages that npm puts in a workspace's own `node_modules` folder are not mounted,
+  only the root's. To add to the known limits.
+- One install serves both sides when their lock files are the same. That is wrong
+  when the head changes which dependency groups are installed and leaves the lock
+  file as it was. To add to the known limits.
+- `AI_CODE_REVIEW_TEST_DEPENDENCIES` must be a full path.
 - With a launcher, a test that runs out of time is reported with exit code 124 and
   not as timed out.
 - The checkout needs its full history, so that the merge base can be found.
@@ -157,8 +166,9 @@ review job looks it up through GitHub's API by the artifact's name.
       below.
 - [x] The core's test launcher variable. Version 2026.12.4.4.
 - [x] The launcher and the dependency install, in `github_wrapper/`. The test with
-      Docker itself runs only in CI, because the owner's machine has no Docker. It
-      covers pytest; Vitest in a container is left to the try on a pull request.
+      Docker itself is in `tests_with_docker/` and runs as a CI step of its own,
+      because it needs Docker and the network. It covers pytest; Vitest in a container
+      is left to the try on a pull request.
 - [ ] `github_wrapper/`: reading the request, the last findings file, placing and
       posting findings, the status.
 - [ ] The reusable workflow and the thin workflow that calls it.

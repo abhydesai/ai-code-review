@@ -33,6 +33,8 @@ def install_test_dependencies(checkout: Path, base: str, head: str, out: Path) -
     The base side is the commit where the change left the base branch, because that is
     where the core runs base-side tests.
     """
+    # Git is run inside the checkout, where a relative path would name another folder.
+    out = out.resolve()
     failed, merge_base = run_git(checkout, "merge-base", base, head)
     if failed:
         raise InstallFailed(
@@ -91,7 +93,8 @@ def main() -> int:
     asked = parser.parse_args()
     try:
         install_test_dependencies(asked.checkout, asked.base, asked.head, asked.out)
-    except InstallFailed as error:
-        print(error, file=sys.stderr)
+    except (InstallFailed, OSError) as error:
+        # An OSError is Docker that cannot be started, or a folder that is there already.
+        print(f"the dependencies were not installed: {error}", file=sys.stderr)
         return 1
     return 0

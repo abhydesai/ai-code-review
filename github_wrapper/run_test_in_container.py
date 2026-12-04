@@ -38,11 +38,13 @@ def run_test_in_container(side: str, command: list[str], copy: Path) -> int:
     if image is None:
         print(f"no image runs {command[:1]}", file=sys.stderr)
         return COULD_NOT_RUN
-    installed = Path(os.environ.get(DEPENDENCIES_VARIABLE, "")) / side
-    if not (installed / "code").is_dir():
+    # A relative path would be read inside the copy, where the launcher is started.
+    dependencies = Path(os.environ.get(DEPENDENCIES_VARIABLE, ""))
+    installed = dependencies / side
+    if not dependencies.is_absolute() or not (installed / "code").is_dir():
         print(
-            f"{DEPENDENCIES_VARIABLE} does not name a folder with an install for "
-            f"the {side}",
+            f"{DEPENDENCIES_VARIABLE} must be the full path of a folder with an "
+            f"install for the {side}",
             file=sys.stderr,
         )
         return COULD_NOT_RUN
@@ -66,9 +68,22 @@ def run_test_in_container(side: str, command: list[str], copy: Path) -> int:
             run, check=False, timeout=max(limit - SECONDS_KEPT_FOR_STOPPING, 1)
         )
     except subprocess.TimeoutExpired:
-        subprocess.run(["docker", "kill", container], check=False, capture_output=True)
+        _stop(container)
         return STOPPED_AT_THE_TIME_LIMIT
     return done.returncode
+
+
+def _stop(container: str) -> None:
+    """Kill the container, and say so when that may not have worked."""
+    kill = ["docker", "kill", container]
+    try:
+        stopped = subprocess.run(
+            kill, check=False, capture_output=True, timeout=SECONDS_KEPT_FOR_STOPPING / 2
+        ).returncode
+    except subprocess.TimeoutExpired:
+        stopped = 1
+    if stopped:
+        print(f"the container {container} may still be running", file=sys.stderr)
 
 
 def main() -> int:

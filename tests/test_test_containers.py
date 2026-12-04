@@ -44,10 +44,10 @@ def docker_calls(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return noted
 
 
-def _installed(tmp_path: Path, side: str) -> Path:
-    """Make the folder an install would leave for the side, with a `.venv` in it."""
+def _installed(tmp_path: Path, side: str, packages: str = ".venv") -> Path:
+    """Make the folder an install would leave for the side, with its packages folder."""
     installed = tmp_path / "installed"
-    (installed / side / "code" / ".venv").mkdir(parents=True)
+    (installed / side / "code" / packages).mkdir(parents=True)
     return installed
 
 
@@ -108,6 +108,30 @@ def test_a_test_runs_with_no_network_and_its_sides_packages_read_only(
     assert call.endswith(f"{UV_IMAGE} uv run pytest check_it.py")
 
 
+def test_a_vitest_run_gets_the_node_image_and_its_sides_node_modules(
+    tmp_path: Path, docker_calls: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    installed = _installed(tmp_path, "head", "node_modules")
+    copy = tmp_path / "copy"
+    copy.mkdir()
+    monkeypatch.setenv(DEPENDENCIES_VARIABLE, str(installed))
+    assert run_test_in_container("head", ["npx", "vitest", "run", "a.test.js"], copy) == 0
+    (call,) = docker_calls.read_text().splitlines()
+    assert f"{installed}/head/code/node_modules:/work/node_modules:ro" in call
+    assert call.endswith(f"{NODE_IMAGE} npx vitest run a.test.js")
+    assert (copy / "node_modules").is_dir()
+
+
+def test_an_install_folder_given_as_a_relative_path_is_written_where_it_was_asked(
+    repo: Path, tmp_path: Path, docker_calls: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = commit_files(repo, {"uv.lock": "one\n"})
+    monkeypatch.chdir(tmp_path)
+    install_test_dependencies(repo, base, base, Path("installed"))
+    assert (tmp_path / "installed" / "head" / "code" / "uv.lock").is_file()
+    assert not (repo / "installed").exists()
+
+
 def test_a_test_still_running_near_the_time_limit_is_stopped_and_is_not_a_failed_test(
     tmp_path: Path, docker_calls: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -133,8 +157,10 @@ def test_a_side_with_no_install_is_reported_as_a_run_that_could_not_be_made(
 ) -> None:
     monkeypatch.setenv(DEPENDENCIES_VARIABLE, str(_installed(tmp_path, "head")))
     assert run_test_in_container("base", PYTEST, tmp_path) == 125
-    monkeypatch.delenv(DEPENDENCIES_VARIABLE)
-    assert run_test_in_container("head", PYTEST, tmp_path) == 125
+    for not_a_full_path in ("", "installed"):
+        monkeypatch.setenv(DEPENDENCIES_VARIABLE, not_a_full_path)
+        monkeypatch.chdir(tmp_path)
+        assert run_test_in_container("head", PYTEST, tmp_path) == 125
     assert docker_calls.read_text() == ""
 
 

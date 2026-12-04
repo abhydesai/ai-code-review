@@ -299,3 +299,12 @@ built.
 - Rejected or not built: telling the reviewer the run was refused and going on. The
   cost accepted: on a person's machine a missing tool such as `uv` now stops the review.
 
+
+### 2026-12-04: the coverage setting for `github_wrapper/` is kept, with its critical open
+
+- Why: adding `--cov=github_wrapper` to the pytest settings makes coverage count the new
+  package. The weakened-check rule flags any change to those settings, so the gate says
+  FAIL on that change. The owner merges with that one critical open, because the change
+  makes the check stricter.
+- Rejected or not built: undoing the line to get a PASS, which would leave the new
+  package's coverage unmeasured.

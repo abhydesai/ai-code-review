@@ -1,7 +1,7 @@
-"""Runs the install step and the test launcher with Docker itself, where there is one.
+"""Runs the install step and the test launcher with Docker itself.
 
-Unlike the other tests, this one uses the network: Docker pulls the images, and `uv`
-downloads pytest. CI has Docker, so it runs there.
+This test uses the network: Docker pulls the images, and `uv` downloads pytest. So it
+sits outside `tests/`, and CI runs it as a step of its own.
 """
 
 import shutil
@@ -14,10 +14,6 @@ from ai_code_review.test_runs import TEST_LAUNCHER_VARIABLE, run_test_on_head_an
 from github_wrapper.install_test_dependencies import install_test_dependencies
 from github_wrapper.test_containers import DEPENDENCIES_VARIABLE
 from tests.temporary_git_repo import commit_files, start_repo
-
-pytestmark = pytest.mark.skipif(
-    shutil.which("docker") is None, reason="needs Docker, which CI has"
-)
 
 PROJECT = """\
 [project]

@@ -32,3 +32,7 @@ jobs:
         run: |
           uv sync
           npm run check
+
+      # Kept out of `npm run check`, because it needs Docker and the network.
+      - name: Run a test in the test containers, with Docker itself
+        run: uv run pytest -o addopts="" tests_with_docker

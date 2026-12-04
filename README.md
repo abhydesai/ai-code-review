@@ -9,9 +9,15 @@ never merges, pushes or approves. The person merges.
 ## What is built
 
 The core is built and runs on your machine: two commands, `ai-code-review run` and
-`ai-code-review gate`. The GitHub wrapper, which would run the same review on every pull
-request and post the result, is not built yet. `docs/SPEC.md` lists what exists and what
-does not under "What is built".
+`ai-code-review gate`.
+
+The GitHub wrapper, which will run the same review on every pull request and post the
+result, is partly built and cannot be used yet. One part exists, in `github_wrapper/`:
+on GitHub, the tests a review runs will run in Docker containers with no network, so
+that code from a pull request cannot reach the network or the model keys. The workflow
+that starts a review and the code that posts its findings do not exist yet.
+
+`docs/SPEC.md` lists what exists and what does not under "What is built".
 
 ## How a review works
 
@@ -41,6 +47,21 @@ A finding ends as one of three kinds:
 
 A critical is settled when its test passes on a later commit, and not because a model
 stopped mentioning it.
+
+## How it differs from AI code review products
+
+Products such as GitHub Copilot code review run a review their vendor designed. This
+tool is code in your own repo, so the review is yours to set and to change:
+
+- **The models.** You name the reviewer models in the settings file and call them with
+  your own keys. A product picks its models for you.
+- **The rules.** The reviewers read your project's standards, spec and decisions, and
+  judge the change against them.
+- **What blocks a merge.** Only a test the program ran, failing on the change and
+  passing before it, or a weakened check. A model's opinion alone never does.
+- **The cost.** You set a spending cap for each review and for each pull request.
+- **The code.** The prompts and the steps are in this repo under the MIT license. You
+  can read why a finding was raised and change how the review works.
 
 ## Set up
 
