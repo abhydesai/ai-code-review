@@ -119,7 +119,7 @@ def _verified(
     system = (PROMPTS / "verifier.md").read_text()
     answer = ask(ANTHROPIC, settings.verifier, system, prompt, tools, spending)
     given = read_json_answer(answer) or {}
-    problem = _problem_with(given, checkout, scope.head_commit)
+    problem = _problem_with(given, checkout, scope)
     if problem:
         return _finding(candidate, "suggestion", f"Raised as critical. {problem}")
     try:
@@ -164,7 +164,7 @@ def _a_test_failed(result: RunResult) -> bool:
     return not result.timed_out and result.exit_code == 1
 
 
-def _problem_with(given: dict[str, Any], checkout: Path, head_commit: str) -> str:
+def _problem_with(given: dict[str, Any], checkout: Path, scope: Scope) -> str:
     """Say what keeps the verifier's answer from being a reproduction, if anything."""
     if "no_reproduction" in given:
         return f"The verifier found no reproduction: {given['no_reproduction']}"
@@ -174,7 +174,10 @@ def _problem_with(given: dict[str, Any], checkout: Path, head_commit: str) -> st
     if given["input_source"] not in INPUT_SOURCES:
         return "Its reproduction does not say where its input comes from."
     referenced = given["input_reference"].rsplit(":", 1)[0]
-    if not is_file_at(checkout, head_commit, referenced):
+    # The work's file is deleted before a merge, so a file the verifier was given counts.
+    given_files = {*scope.project_files, *scope.work_files}
+    at_head = is_file_at(checkout, scope.head_commit, referenced)
+    if not at_head and referenced not in given_files:
         return (
             f"Its reproduction takes its input from {referenced}, which does not exist."
         )

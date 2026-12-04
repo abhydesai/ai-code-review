@@ -45,7 +45,9 @@ prints PASS or FAIL with the reasons, and exits with 0 or 1.
   inside the time limit. A test run the core cannot make at all, such as a command that
   will not start, stops the review as not completed. A run refused for what the model
   asked makes the candidate a suggestion. A refusal by the verifier's model stops the
-  review as not completed.
+  review as not completed. The file a reproduction names as the source of its input
+  must exist at the head commit or be one the verifier was given, such as the work's
+  file after its deletion.
 - Findings log. Every earlier critical is checked again at each review, a settled one
   included, so a defect that comes back is open again without a model saying so. A
   weakened check is open while the change still weakens it.

@@ -138,6 +138,24 @@ def test_an_answer_that_is_not_a_reproduction_with_a_real_input_makes_a_suggesti
     assert runs == []
 
 
+def test_a_reproduction_may_take_its_input_from_a_work_file_the_change_deleted(
+    tmp_path: Path,
+) -> None:
+    repo = start_repo(tmp_path)
+    base = commit_files(repo, {"app.py": "def add(a, b):\n    return a + b\n"})
+    commit_files(repo, {"docs/work/fix-add.md": "add(1, 2) is 3\n"})
+    (repo / "docs/work/fix-add.md").unlink()
+    head = commit_files(repo, {"app.py": "def add(a, b):\n    return a - b\n"})
+    scope = read_scope(repo, base, head)
+    answer = {
+        **REPRODUCTION,
+        "input_source": "spec",
+        "input_reference": "docs/work/fix-add.md:1",
+    }
+    (finding,), _, _ = _verify(scope, tmp_path, answer=answer)
+    assert finding.kind == "critical"
+
+
 def test_a_refused_reproduction_makes_a_suggestion(scope: Scope, tmp_path: Path) -> None:
     models = MadeUpModels({SETTINGS.verifier: [REPRODUCTION]})
 

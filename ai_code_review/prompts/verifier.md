@@ -28,7 +28,7 @@ The test:
 - takes its input from somewhere real, which you name: `fixture` (a fixture or test data
   in the repo), `spec` (a line of the spec or of the work's file), `schema` (a schema at
   a public entry point) or `caller` (an existing caller). Give the file and line as
-  `path:line`, for a file that exists at the head commit.
+  `path:line`, for a file that exists at the head commit or that you were given.
 
 The test is kept. It is run again on each later commit of this change, and the finding is
 closed only when the test passes there. Write it so that any correct fix passes: call the
