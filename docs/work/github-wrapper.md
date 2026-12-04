@@ -122,15 +122,8 @@ review job looks it up through GitHub's API by the artifact's name.
 
 ## Plan
 
-- [ ] Try GitHub's behavior in a scratch repo with placeholder workflows, and write
-      each result here:
-      - a commit status set with the Actions token shows on the pull request and can be
-        made required;
-      - `pull_request_target` runs the default branch's copy of the thin workflow;
-      - a job in a called workflow can narrow the permissions the caller grants;
-      - which fields of a run tell a run of this workflow from another;
-      - `uv run` uses a mounted `.venv` without the network, and Vitest runs with a
-        read-only `node_modules`.
+- [x] Try GitHub's behavior in a scratch repo with placeholder workflows. Results
+      below.
 - [ ] The core's `--test-launcher` option. New version.
 - [ ] The launcher and the dependency install, tested with Docker in CI.
 - [ ] `github_wrapper/`: reading the request, the last findings file, placing and
@@ -142,12 +135,49 @@ review job looks it up through GitHub's API by the artifact's name.
 - [ ] Move what lasts into `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/DECISIONS.md`
       and `CHANGELOG.md`, and delete this file.
 
+## What the scratch repo showed
+
+Tried on 2026-12-04 in the private repo `abhydesai/ai-code-review-scratch`, with
+placeholder workflows that call no model, on one pull request with two rounds and one
+manual start. The reusable workflow sat in the scratch repo itself, so a call across
+repos is still to check once this repo is public.
+
+- `pull_request_target` runs the default branch's copy. The pull request edited both
+  workflow files, and both runs used the copies on `main`.
+- A job in the called workflow can narrow the permissions the caller grants. The review
+  job's attempt to set a status was refused with 403.
+- A commit status named `AI code review`, set with the Actions token on the head
+  commit, shows on the pull request as a check with its description and its link. A
+  second run's status replaces the first.
+- The workflow's own jobs show on the pull request as `review / review` and
+  `review / gate`, and those of a manual start do not show there at all. The status set
+  by a manual start does land on the pull request.
+- Making the check required could not be tried. Branch rules on a private repo need
+  GitHub Pro; the account has no paid plan. On a public repo they are free.
+- A comment-only review from the Actions token is posted, with a comment on a changed
+  line and a hidden marker that can be read back.
+- A comment on a line outside the diff is refused with 422.
+- An artifact carries its run's id, head branch and head commit. The run carries the
+  workflow file's path (`.github/workflows/caller.yaml`), its event and its workflow
+  id. Those tell a run of this workflow from another.
+- `uv sync --frozen` in a container with network, then `uv run pytest` in a container
+  with no network, `UV_OFFLINE=1`, `UV_NO_SYNC=1` and the `.venv` mounted read-only at
+  the path it was installed at: the test ran and passed.
+- `npm ci --ignore-scripts`, then `npx vitest run` with no network and `node_modules`
+  mounted read-only: the test ran and passed.
+- A connection attempt from a container with no network failed, and the container's
+  environment held no token or key.
+- A pytest project whose tests import a module from the repo's root needs
+  `pythonpath` set or the project installed. The scratch project needed the setting.
+  This is the project's own setup, and it is the same on a person's machine.
+
 ## Open questions
 
 None. The owner approved this design on 2026-12-04.
 
 ## Notes for the next session
 
-Written and approved on 2026-12-04. Nothing is built. The next step is the first item
-of the plan, which needs a scratch repo on GitHub. The panel's four specs and their comparison
+Written and approved on 2026-12-04. Nothing is built. The first item of the plan is done; the
+scratch repo is kept for the end-to-end try. The next step is the core's
+`--test-launcher` option. The panel's four specs and their comparison
 are in `panels/2026-12-04-github-wrapper-design/` on the owner's machine.
