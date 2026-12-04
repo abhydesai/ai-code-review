@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from fnmatch import fnmatch
 from pathlib import Path, PurePosixPath
 
-from ai_code_review.run_git import run_git
+from ai_code_review.run_git import files_at, run_git
 from ai_code_review.scope import FileChange
 
 # One tool's settings: the files that hold nothing else, where a change is flagged, and
@@ -25,7 +25,7 @@ TOOLS: tuple[Tool, ...] = (
     # The scripts of a `package.json` in a folder take over from those of one above it.
     ((), "scripts"),
 )
-# Files in another format that can hold a tool's settings, and the text that shows it.
+# Files in another format that can hold a tool's settings, and how its sections start.
 INI_FILES = ("setup.cfg", "tox.ini")
 INI_SECTIONS = {
     "tool.pytest": ("[tool:pytest]", "[pytest]"),
@@ -125,9 +125,7 @@ def _base_has_settings_for(
     Those are the settings a new file or table in the folder would take over from.
     """
     files, table = tool
-    # Separated by NUL, because git puts an unusual file name in quotes otherwise.
-    listed = run_git(checkout, "ls-tree", "-r", "-z", "--name-only", merge_base)[1]
-    for path in map(PurePosixPath, filter(None, listed.split("\0"))):
+    for path in map(PurePosixPath, files_at(checkout, merge_base)):
         if not folder.is_relative_to(path.parent):
             continue
         if _matches(path.name, files):
@@ -138,7 +136,9 @@ def _base_has_settings_for(
                 return True
         if path.name in INI_FILES and table in INI_SECTIONS:
             text = run_git(checkout, "show", f"{merge_base}:{path}")[1]
-            if any(section in text for section in INI_SECTIONS[table]):
+            # At the start of a line, so that a comment naming a section is not one.
+            sections = "|".join(map(re.escape, INI_SECTIONS[table]))
+            if re.search(rf"^\s*(?:{sections})", text, re.MULTILINE):
                 return True
     return False
 

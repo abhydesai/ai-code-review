@@ -102,6 +102,7 @@ def test_new_settings_are_flagged_when_they_take_over_from_settings_the_base_has
         ({"tox.ini": "[coverage:report]\nfail_under = 80\n"}, ".coveragerc", ""),
         ({"package.json": '{"scripts": {"lint": "eslint ."}}'}, "app/package.json", "{}"),
         ({'odd "q"/pyproject.toml': PYPROJECT}, 'odd "q"/pytest.ini', ""),
+        ({"odd\rname/pyproject.toml": PYPROJECT}, "odd\rname/pytest.ini", ""),
         ({"ruff.toml": "line-length = 90\n"}, "app/ruff.toml", ""),
         ({"eslint.config.mjs": "export default [];\n"}, ".eslintignore", "dist\n"),
     ],
@@ -113,6 +114,11 @@ def test_new_settings_are_flagged_whichever_file_holds_the_base_s_settings(
         text = '{"scripts": {"lint": "eslint . || true"}}'
     (found,) = _weakened(repo, before, {new_file: text})
     assert found.path == new_file
+
+
+def test_a_comment_that_names_a_section_is_not_settings_the_base_has(repo: Path) -> None:
+    before: dict[str, str | None] = {"setup.cfg": "# pytest reads [tool:pytest] here\n"}
+    assert _weakened(repo, before, {"pytest.ini": "[pytest]\n"}) == ()
 
 
 def test_new_settings_are_not_flagged_when_only_another_folder_has_that_tool_s_settings(

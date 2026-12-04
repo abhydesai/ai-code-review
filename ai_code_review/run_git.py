@@ -19,6 +19,20 @@ def run_git(
     return result.returncode != 0, result.stdout
 
 
+def files_at(checkout: Path, commit: str) -> list[str]:
+    """Return the path of every file the commit holds, however unusual its name.
+
+    Git puts an unusual name in quotes unless the names are separated by NUL, and reading
+    them as text would turn a carriage return in a name into a newline.
+    """
+    listed = subprocess.run(
+        ["git", "-C", str(checkout), "ls-tree", "-r", "-z", "--name-only", commit],
+        capture_output=True,
+        check=False,
+    ).stdout
+    return [name.decode("utf-8", "replace") for name in listed.split(b"\0") if name]
+
+
 def commit_id(checkout: Path, name: str) -> str:
     """Return the full id of the commit the name stands for, or nothing if none."""
     failed, found = run_git(
