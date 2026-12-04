@@ -131,3 +131,24 @@ def test_a_reviewer_sees_the_base_rules_then_the_diff(repo: Path) -> None:
         "The diff"
     )
     assert "-    return a + b" in text
+
+
+def test_a_reviewer_that_answers_or_fails_is_reported_with_the_spending(
+    repo: Path,
+) -> None:
+    scope = _change(repo)
+    models = MadeUpModels(
+        {
+            "model-a": [findings_answer(WRONG_SIGN)],
+            "model-b": [ModelError("the server was busy")],
+            "model-c": [findings_answer()],
+        }
+    )
+    lines: list[str] = []
+    review_change(repo, scope, SETTINGS, Spending(5), models, lines.append)
+    said = sorted(line.split(";")[0] for line in lines)
+    assert said == [
+        "model-a answered: 1 finding",
+        "model-b did not answer",
+        "model-c answered: 0 findings",
+    ]

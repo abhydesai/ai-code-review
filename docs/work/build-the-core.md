@@ -95,7 +95,8 @@ What that run showed:
 - All three reviewers answered with the JSON object asked for, and OpenRouter's replies
   carried the cost.
 - Two reviewers raised the same two findings, and each pair was folded into one.
-- The command printed nothing for several minutes, until the end.
+- The command printed nothing for several minutes, until the end. It now prints a
+  line on standard error as each step ends.
 
 A second real review ran the same day on a throwaway branch with one planted defect:
 the round cap check in `gate.py` changed from `>=` to `>`. It cost $0.35.
@@ -114,10 +115,6 @@ Still not shown by a real run:
   the checkout's `node_modules` folder when there is one.
 - The Anthropic prices in `models.py` against a bill.
 - A second review that calls the models, with a new critical limited to changed lines.
-
-Small things to fix: the command prints nothing until the end, a clean review prints
-"Round 0", the gate prints "1 open critical findings", and the findings file does not
-record the cost of each model.
 
 Limits of the rules as built, to look at in the replay on past changes:
 

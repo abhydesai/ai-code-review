@@ -4,7 +4,7 @@ import hashlib
 import json
 import os
 from collections.abc import Iterable
-from dataclasses import asdict, dataclass, fields, replace
+from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 from typing import Any
 
@@ -74,6 +74,7 @@ class FindingsFile:
     rounds: int = 0
     cost_usd: float = 0.0
     pull_request_cost_usd: float = 0.0
+    cost_by_model_usd: dict[str, float] = field(default_factory=dict)
     suggestions_left_out: int = 0
     pre_existing_left_out: int = 0
     findings: tuple[Finding, ...] = ()
@@ -135,6 +136,12 @@ def parse_findings_file(data: object) -> FindingsFile:
     values = _values(FindingsFile, content, "the findings file")
     if not isinstance(values["findings"], list):
         raise FindingsError("findings must be a list")
+    costs = values["cost_by_model_usd"]
+    if not isinstance(costs, dict) or not all(
+        isinstance(cost, int | float) and not isinstance(cost, bool)
+        for cost in costs.values()
+    ):
+        raise FindingsError("cost_by_model_usd must give a number for each model")
     values["findings"] = tuple(_parse_finding(item) for item in values["findings"])
     file = FindingsFile(**values)
     check_findings_file(file)
@@ -159,6 +166,7 @@ def check_findings_file(file: FindingsFile) -> None:
         file.pull_request_cost_usd,
         file.suggestions_left_out,
         file.pre_existing_left_out,
+        *file.cost_by_model_usd.values(),
     )
     if min(counts) < 0:
         raise FindingsError("a count or a cost must not be negative")

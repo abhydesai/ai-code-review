@@ -12,7 +12,7 @@ from ai_code_review.findings import (
     finding_id,
 )
 from ai_code_review.models import ANTHROPIC, Spending, ask_model, read_json_answer
-from ai_code_review.review import PROMPTS, Ask, describe_change
+from ai_code_review.review import PROMPTS, Ask, Report, describe_change, report_nothing
 from ai_code_review.run_git import is_file_at
 from ai_code_review.scope import Scope
 from ai_code_review.settings import Settings
@@ -37,6 +37,7 @@ def verify_candidates(
     spending: Spending,
     ask: Ask = ask_model,
     run_test: RunTest = run_test_on_head_and_base,
+    report: Report = report_nothing,
 ) -> tuple[Finding, ...]:
     """Turn weakened checks and candidates into findings, each with its checked kind.
 
@@ -53,6 +54,10 @@ def verify_candidates(
         if candidate.claims_critical and "reproduction" in settings.critical_evidence:
             finding = _verified(
                 checkout, scope, settings, candidate, spending, ask, run_test
+            )
+            where = f"{finding.path}:{finding.line}"
+            report(
+                f"verified {where} as {finding.kind}; ${spending.spent_usd:.2f} so far"
             )
         else:
             finding = _finding(candidate, "suggestion")

@@ -83,6 +83,7 @@ def test_a_defect_shown_by_a_reproduction_is_an_open_critical_and_fails_the_gate
     )
     assert (file.completed, file.rounds, file.base_commit) == (True, 1, base)
     assert file.cost_usd == pytest.approx(0.2)
+    assert file.cost_by_model_usd == pytest.approx({"model-a": 0.1, VERIFIER: 0.1})
     assert not _passes(repo, file)
 
 
@@ -278,3 +279,16 @@ def test_a_reproduction_that_cannot_be_run_at_all_leaves_the_review_not_complete
     file = run_review(repo, base, head, ask=models)
     assert not file.completed
     assert "could not be run" in file.not_completed_reason
+
+
+def test_a_review_reports_each_step_as_it_ends(repo: Path) -> None:
+    base, first = _first_round(repo)
+    head = commit_files(repo, {"app.py": RIGHT, "notes.md": "Fixed.\n"})
+    models = MadeUpModels({"model-a": [findings_answer()]})
+    lines: list[str] = []
+    run_review(repo, base, head, previous=first, ask=models, report=lines.append)
+    assert lines == [
+        "1 file changed, 0 weakened checks found",
+        "1 earlier critical checked again, 0 still open",
+        "model-a answered: 0 findings; $0.10 spent so far",
+    ]

@@ -55,8 +55,11 @@ def test_run_writes_the_findings_file_and_prints_the_open_findings(
     out = tmp_path / "findings.json"
     seen: list[Any] = []
 
-    def run_review(checkout: Path, base: str, head: str, previous: Any) -> FindingsFile:
+    def run_review(
+        checkout: Path, base: str, head: str, previous: Any, report: Any
+    ) -> FindingsFile:
         seen.append((checkout, base, head, previous))
+        report("model-a answered: 1 finding; $0.10 spent so far")
         return _file(base, WEAKENED)
 
     monkeypatch.setattr(cli, "run_review", run_review)
@@ -64,7 +67,11 @@ def test_run_writes_the_findings_file_and_prints_the_open_findings(
     assert cli.main(arguments) == 0
     assert read_findings_file(out) == _file(base, WEAKENED)
     assert seen[0] == (repo, base, "HEAD", None)
-    assert "critical  app.py:3  The change weakens a check" in capsys.readouterr().out
+    printed = capsys.readouterr()
+    assert "critical  app.py:3  The change weakens a check" in printed.out
+    assert "Rounds that ended with an open critical: 1." in printed.out
+    assert "model-a answered" in printed.err
+    assert "model-a answered" not in printed.out
     assert cli.main(arguments) == 0
     assert seen[1][3] == _file(base, WEAKENED)
 
@@ -73,7 +80,7 @@ def test_run_exits_with_an_error_when_the_review_did_not_complete(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any
 ) -> None:
     base = commit_files(repo, {"app.py": "a\n"})
-    monkeypatch.setattr(cli, "run_review", lambda *a: _file(base, completed=False))
+    monkeypatch.setattr(cli, "run_review", lambda *a, **k: _file(base, completed=False))
     out = tmp_path / "findings.json"
     assert cli.main(["run", "--base", base, "--out", str(out)]) == 1
     assert "did not complete: model-a did not answer" in capsys.readouterr().out
@@ -88,9 +95,10 @@ def test_gate_passes_a_clean_review_and_fails_one_with_an_open_critical(
     write_findings_file(_file(base), path)
     assert cli.main(arguments) == 0
     assert capsys.readouterr().out.startswith("PASS")
+    assert "Round" not in cli.describe_review(_file(base))
     write_findings_file(_file(base, WEAKENED), path)
     assert cli.main(arguments) == 1
-    assert "1 open critical" in capsys.readouterr().out
+    assert "- 1 open critical finding\n" in capsys.readouterr().out
     write_findings_file(_file(base, replace(WEAKENED, settled_at="head1")), path)
     assert cli.main(arguments) == 0
 
@@ -132,7 +140,9 @@ def test_run_does_not_take_up_a_findings_file_left_by_another_change(
     write_findings_file(left_behind, out)
     seen: list[Any] = []
 
-    def run_review(checkout: Path, base: str, head: str, previous: Any) -> FindingsFile:
+    def run_review(
+        checkout: Path, base: str, head: str, previous: Any, report: Any
+    ) -> FindingsFile:
         seen.append(previous)
         return _file(base)
 

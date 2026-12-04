@@ -21,6 +21,11 @@ from ai_code_review.tools_for_models import file_tools, run_test_tool
 
 PROMPTS = Path(__file__).parent / "prompts"
 Ask = Callable[..., str]
+Report = Callable[[str], None]
+
+
+def report_nothing(line: str) -> None:
+    """Stand in where nobody is watching a review's progress."""
 
 
 @dataclass(frozen=True)
@@ -37,6 +42,7 @@ def review_change(
     settings: Settings,
     spending: Spending,
     ask: Ask = ask_model,
+    report: Report = report_nothing,
 ) -> ReviewResult:
     """Ask every reviewer for candidates; the review completes only if all answer."""
     system = (PROMPTS / "reviewer.md").read_text()
@@ -47,8 +53,15 @@ def review_change(
             *file_tools(checkout, scope.head_commit),
             run_test_tool(checkout, scope.merge_base, scope.head_commit, settings),
         )
-        answer = ask(OPENROUTER, model, system, prompt, tools, spending)
-        return _candidates(checkout, scope.head_commit, model, answer)
+        try:
+            answer = ask(OPENROUTER, model, system, prompt, tools, spending)
+            found = _candidates(checkout, scope.head_commit, model, answer)
+        except (ModelError, *BROKEN_BY_WHAT_IT_WAS_GIVEN):
+            report(f"{model} did not answer; ${spending.spent_usd:.2f} spent so far")
+            raise
+        number = counted(len(found), "finding")
+        report(f"{model} answered: {number}; ${spending.spent_usd:.2f} spent so far")
+        return found
 
     with ThreadPoolExecutor(max_workers=len(settings.reviewers)) as pool:
         answers = [pool.submit(one_reviewer, model) for model in settings.reviewers]
@@ -66,6 +79,11 @@ def review_change(
     if problems:
         return ReviewResult(not_completed_reason="; ".join(problems))
     return ReviewResult(candidates=tuple(candidates))
+
+
+def counted(number: int, noun: str) -> str:
+    """Write a count with its noun, as in `1 finding` and `2 findings`."""
+    return f"{number} {noun}" + ("" if number == 1 else "s")
 
 
 def describe_change(scope: Scope) -> str:

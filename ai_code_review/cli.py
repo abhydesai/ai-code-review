@@ -57,11 +57,16 @@ def _run(given: argparse.Namespace) -> int:
             previous = found
         else:
             print(f"{given.out} is from another change and is not used.")
-    file = run_review(given.checkout, given.base, given.head, previous)
+    file = run_review(given.checkout, given.base, given.head, previous, report=_progress)
     write_findings_file(file, given.out)
     print(describe_review(file))
     print(f"\nWritten to {given.out}.")
     return 0 if file.completed else 1
+
+
+def _progress(line: str) -> None:
+    """Print a line of progress apart from the result, and at once."""
+    print(line, file=sys.stderr, flush=True)
 
 
 def _gate(given: argparse.Namespace) -> int:
@@ -102,13 +107,17 @@ def describe_review(file: FindingsFile) -> str:
             f"{file.pre_existing_left_out} pre-existing defects."
         )
     if file.completed:
-        lines.append(f"The review completed. Round {file.rounds}.")
+        rounds = f" Rounds that ended with an open critical: {file.rounds}."
+        lines.append("The review completed." + (rounds if file.rounds else ""))
     else:
         lines.append(f"The review did not complete: {file.not_completed_reason}")
     lines.append(
         f"Cost: ${file.cost_usd:.2f} for this review, "
         f"${file.pull_request_cost_usd:.2f} for the change so far."
     )
+    lines += [
+        f"    {model}: ${cost:.2f}" for model, cost in file.cost_by_model_usd.items()
+    ]
     return "\n".join(lines)
 
 

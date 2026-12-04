@@ -55,6 +55,7 @@ COMPLETED = FindingsFile(
     rounds=1,
     cost_usd=0.4,
     pull_request_cost_usd=0.4,
+    cost_by_model_usd={"openai/gpt-6.2-sol": 0.3, "claude-opus-5-5": 0.1},
     findings=(SUGGESTION, CRITICAL),
 )
 
@@ -125,6 +126,9 @@ def test_a_review_that_did_not_complete_must_say_why() -> None:
         lambda data: data.update(rounds=True),
         lambda data: data.update(rounds=-1),
         lambda data: data.update(findings={}),
+        lambda data: data.update(cost_by_model_usd=[0.4]),
+        lambda data: data.update(cost_by_model_usd={"a/model": "free"}),
+        lambda data: data.update(cost_by_model_usd={"a/model": -1}),
         lambda data: data.update(last_reviewed_commit="another"),
         lambda data: data["findings"].append(data["findings"][0]),
         lambda data: data["findings"][0].update(kind="blocker"),

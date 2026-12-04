@@ -50,7 +50,8 @@ def decide_gate(
         reasons.append(f"the review did not complete: {file.not_completed_reason}")
     criticals = open_criticals(file.findings)
     if criticals:
-        reasons.append(f"{len(criticals)} open critical findings")
+        findings = "finding" if len(criticals) == 1 else "findings"
+        reasons.append(f"{len(criticals)} open critical {findings}")
     at_cap = file.rounds >= settings.round_cap
     if at_cap and overridden_commit != file.head_commit:
         reasons.append(

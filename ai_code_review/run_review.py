@@ -10,7 +10,13 @@ from ai_code_review.models import (
     Spending,
     ask_model,
 )
-from ai_code_review.review import Ask, review_change
+from ai_code_review.review import (
+    Ask,
+    Report,
+    counted,
+    report_nothing,
+    review_change,
+)
 from ai_code_review.run_git import commit_id
 from ai_code_review.scope import Scope, ScopeError, read_scope
 from ai_code_review.second_round import (
@@ -30,8 +36,12 @@ def run_review(
     head: str,
     previous: FindingsFile | None = None,
     ask: Ask = ask_model,
+    report: Report = report_nothing,
 ) -> FindingsFile:
-    """Review the change from base to head; `previous` is the last review's file."""
+    """Review the change from base to head; `previous` is the last review's file.
+
+    `report` is given a line as each step ends, for a person watching the review.
+    """
     base_commit, head_commit = commit_id(checkout, base), commit_id(checkout, head)
     if not base_commit or not head_commit:
         raise ScopeError(f"{base} or {head} is not a commit in {checkout}")
@@ -39,6 +49,10 @@ def run_review(
     scope = read_scope(checkout, base_commit, head_commit, settings.excluded_paths)
     weakened = find_weakened_checks(
         checkout, scope.merge_base, head_commit, scope.changes
+    )
+    report(
+        f"{counted(len(scope.changes), 'file')} changed, "
+        f"{counted(len(weakened), 'weakened check')} found"
     )
     spent_before = previous.pull_request_cost_usd if previous else 0.0
     left_for_the_pull_request = settings.spending_cap_per_pull_request_usd - spent_before
@@ -49,7 +63,12 @@ def run_review(
     if previous:
         now = {finding_id(check.path, check.anchor) for check in weakened}
         carried = carry_earlier_criticals(checkout, previous, head_commit, now, settings)
-    reason, new = _review(checkout, scope, settings, weakened, previous, spending, ask)
+        still_open = sum(1 for finding in carried if not finding.settled_at)
+        earlier = counted(len(carried), "earlier critical")
+        report(f"{earlier} checked again, {still_open} still open")
+    reason, new = _review(
+        checkout, scope, settings, weakened, previous, spending, ask, report
+    )
     carried_ids = {finding.id for finding in carried}
     findings = (*carried, *(f for f in new if f.id not in carried_ids))
     kept, suggestions_left_out, pre_existing_left_out = _within_limits(findings, settings)
@@ -64,6 +83,7 @@ def run_review(
         rounds=count_rounds(previous, head_commit, completed, kept),
         cost_usd=spending.spent_usd,
         pull_request_cost_usd=spent_before + spending.spent_usd,
+        cost_by_model_usd=dict(spending.spent_by_model_usd),
         suggestions_left_out=suggestions_left_out,
         pre_existing_left_out=pre_existing_left_out,
         findings=kept,
@@ -78,13 +98,14 @@ def _review(
     previous: FindingsFile | None,
     spending: Spending,
     ask: Ask,
+    report: Report,
 ) -> tuple[str, tuple[Finding, ...]]:
     """Return why the review did not complete, or nothing and its new findings."""
     if spending.cap_usd <= 0:
         return "the pull request's spending cap was reached", ()
     if not scope.diff.strip():
         return "", ()
-    result = review_change(checkout, scope, settings, spending, ask)
+    result = review_change(checkout, scope, settings, spending, ask, report)
     if result.not_completed_reason:
         return result.not_completed_reason, ()
     candidates = fold_candidates(result.candidates)
@@ -96,7 +117,7 @@ def _review(
             candidates = keep_criticals_to_changed_lines(candidates, changed)
     try:
         return "", verify_candidates(
-            checkout, scope, settings, candidates, weakened, spending, ask
+            checkout, scope, settings, candidates, weakened, spending, ask, report=report
         )
     except ModelError as error:
         return f"the verifier did not answer: {error}", ()

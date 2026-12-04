@@ -64,12 +64,15 @@ class Spending:
     def __init__(self, cap_usd: float) -> None:
         self.cap_usd = cap_usd
         self.spent_usd = 0.0
+        self.spent_by_model_usd: dict[str, float] = {}
         self._lock = threading.Lock()
 
-    def add(self, cost_usd: float) -> None:
-        """Record the cost of one call."""
+    def add(self, cost_usd: float, model: str) -> None:
+        """Record the cost of one call to a model."""
         with self._lock:
             self.spent_usd += cost_usd
+            earlier = self.spent_by_model_usd.get(model, 0.0)
+            self.spent_by_model_usd[model] = earlier + cost_usd
 
     def refuse_past_the_cap(self) -> None:
         """Stop the next call once the cap is reached."""
@@ -201,7 +204,7 @@ def _openrouter_turn(
         raise ModelError(f"{model} gave a reply the core cannot use: {said}") from error
     if isinstance(cost, bool) or not isinstance(cost, int | float):
         raise ModelError(f"OpenRouter did not report what the call to {model} cost")
-    spending.add(cost)
+    spending.add(cost, model)
     if not calls:
         return message.get("content") or ""
     messages.append(message)
@@ -252,7 +255,7 @@ def _anthropic_turn(
     reply = send(_URLS[ANTHROPIC], headers, body)
     try:
         usage, content, stopped = reply["usage"], reply["content"], reply["stop_reason"]
-        spending.add(_anthropic_cost(model, usage))
+        spending.add(_anthropic_cost(model, usage), model)
     except (KeyError, TypeError) as error:
         raise ModelError(f"{model} gave a reply the core cannot use") from error
     try:

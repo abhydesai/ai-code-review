@@ -89,6 +89,7 @@ def test_an_openrouter_model_gets_its_tool_result_back_and_its_answer_is_returne
         "content": "you said hello",
     }
     assert spending.spent_usd == pytest.approx(0.03)
+    assert spending.spent_by_model_usd == pytest.approx({"a/model": 0.03})
     assert server.headers[0] == {"authorization": "Bearer made-up-openrouter-key"}
 
 

@@ -36,7 +36,7 @@ class MadeUpModels:
             if not self.answers.get(model):
                 raise ModelError("no answer")
             answer = self.answers[model].pop(0)
-        spending.add(self.cost_usd)
+        spending.add(self.cost_usd, model)
         if isinstance(answer, Exception):
             raise answer
         if isinstance(answer, str):
