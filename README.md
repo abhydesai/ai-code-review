@@ -1,9 +1,108 @@
 # ai-code-review
 
-An AI review of a code change, reported the way a person's review is: critical findings
-and suggestions on the changed lines. It runs on your machine before a push and on GitHub
-for every pull request, with the same program and the same rules.
+An AI review of a code change. Several models read the change and report findings, and a
+finding can block a merge only when a test the program ran itself confirms it.
 
-`docs/SPEC.md` says how it works. `AGENTS.md` says how to work in this repo.
+It is for repos where coding agents write most of the code with one person. The review
+never merges, pushes or approves. The person merges.
 
-Nothing is built yet. The order of the build is in `docs/SPEC.md` under "Areas".
+## What is built
+
+The core is built and runs on your machine: two commands, `ai-code-review run` and
+`ai-code-review gate`. The GitHub wrapper, which would run the same review on every pull
+request and post the result, is not built yet. `docs/SPEC.md` lists what exists and what
+does not under "What is built".
+
+## How a review works
+
+1. The program computes the diff between two commits. It reads the project's standards,
+   spec and decisions from the base commit, so a change cannot relax its own review.
+2. Without a model, it flags edits that weaken the project's checks: changed lint or
+   coverage settings, added skips, deleted tests.
+3. Each reviewer model reads the whole diff and returns candidate findings. The reviewers
+   run at the same time and do not see each other's answers. They can read the repo's
+   committed files and run a test file they write. They have no shell and no web access.
+4. Candidates about the same line are folded into one finding.
+5. For each candidate a reviewer calls critical, a verifier model writes a test. The
+   program runs that test on the head commit and on the base.
+
+A finding ends as one of three kinds:
+
+| Kind | When | Blocks |
+|---|---|---|
+| `critical` | The test fails on the head commit and passes on the base, or the change weakens a check | Yes |
+| `pre_existing` | The test fails on both commits | No |
+| `suggestion` | Everything else, including a critical that no test confirmed | No |
+
+A critical is settled when its test passes on a later commit, and not because a model
+stopped mentioning it.
+
+## Set up
+
+You need Python 3.12 or later, `uv` and `git`.
+
+```
+git clone https://github.com/abhydesai/ai-code-review.git
+cd ai-code-review
+uv sync
+cp .env.example .env
+```
+
+Then put two keys in `.env`: `OPENROUTER_API_KEY` for the reviewers and
+`ANTHROPIC_API_KEY` for the verifier. Git ignores `.env`. The keys can also be set in the
+environment.
+
+A review calls paid model APIs. It stops, as not completed, when it reaches the spending
+cap for one review.
+
+## Review a change
+
+Run these from this repo's folder. `--checkout` is the project to review, `--base` is the
+commit or branch the change starts from, and `--head` is the commit to review (`HEAD` when
+left out).
+
+```
+uv run ai-code-review run --checkout ~/code/my-project --base main --out findings.json
+uv run ai-code-review gate --checkout ~/code/my-project --findings findings.json
+```
+
+`run` prints a line as each step ends, then the findings, and writes the findings file.
+It exits with 0 when the review completed, with or without criticals.
+
+`gate` prints PASS or FAIL with the reasons. It passes only when the review completed, no
+critical is open, and the change has not reached the round cap.
+
+After a fix, run both again with the same `--out`. The findings file of one review is the
+input of the next: it carries the open criticals, the count of rounds and the cost so far.
+
+By default the program runs a model's test with pytest or Vitest, so the project under
+review needs one of them set up.
+
+## Settings
+
+A project may carry one optional file, `.ai-code-review.toml`, at its root. It can set the
+reviewer and verifier models, the spending caps, the round cap, the excluded paths and the
+test commands. It is read from the base commit. The "Settings" table in `docs/SPEC.md`
+lists every setting and its default.
+
+## Work on this repo
+
+```
+npm run check
+```
+
+That runs the formatter, the linter, the type checker, the secrets scan and the tests.
+It needs Node for the `npm` scripts and `gitleaks` for the scan. The tests use made-up
+model replies and call no paid API.
+
+| File | What it holds |
+|---|---|
+| `AGENTS.md` | How to work in this repo |
+| `docs/SPEC.md` | How the whole app works, and what is built |
+| `docs/spec/core.md` | The core in detail, and the limits of its rules |
+| `docs/DECISIONS.md` | What was chosen and what was turned down |
+| `docs/TECH_STACK.md` | The main technology choices |
+
+## License
+
+MIT. See `LICENSE`.
