@@ -29,8 +29,12 @@ prints PASS or FAIL with the reasons, and exits with 0 or 1.
   and the project's rules are read from the base commit given to `run`.
 - Weakened checks. Any change to a lint or coverage settings file is flagged, and so is
   a change under the lint, coverage or test tables of `pyproject.toml` and the scripts
-  of `package.json`. A skip that was only moved, a test that was renamed and a test that
-  moved to another file are not flagged.
+  of `package.json`. Settings added where the base had none for that tool are not
+  flagged: a new settings file, or a table the base's file did not have, when the base
+  holds no settings for the same tool in that folder or a folder above it. A new
+  `pytest.ini` beside a `pyproject.toml` with pytest settings is flagged, because it
+  takes over from them. A skip that was only moved, a test that was renamed and a test
+  that moved to another file are not flagged.
 - Review. A reviewer whose answer is not the JSON object asked for, or holds a finding
   without a path or a title, counts as not answering.
 - Merge. Two candidates are the same defect when they are about the same line of the
@@ -73,6 +77,9 @@ or from `.env` at this repo's root, which git ignores. `.env.example` lists them
   reached each finish that call, so a review can end a little over its cap.
 - Any change to a lint or coverage settings file is a critical, and only undoing the
   change settles it.
+- Settings added where the base had none for that tool are not flagged, whatever they
+  hold. A project that ran a tool on its defaults can loosen it with a first settings
+  file, and only a reviewer model would report that. The reviewer's prompt asks for it.
 
 ## Not yet shown by a real review
 

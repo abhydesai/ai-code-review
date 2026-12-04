@@ -19,8 +19,9 @@ A defect you notice that was there before the change is worth a suggestion. Say 
 body that it predates the change.
 
 Leave out formatting and lint, which the project's checks catch, and leave out praise.
-Leave out changes to lint, coverage or test settings, added skips and deleted tests: the
-program finds these itself and reports them.
+Leave out changes to existing lint, coverage or test settings, added skips and deleted
+tests: the program finds these itself and reports them. It does not flag settings added
+where there were none, so report a new settings file or table that loosens a tool.
 
 ## Critical or suggestion
 

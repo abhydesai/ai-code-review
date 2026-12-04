@@ -173,3 +173,10 @@ built.
 - Why: `agent-repo-template` gives a changelog to a project that is released to others
   in versions, and this one is a command-line tool that others run.
 - Rejected or not built: notes on GitHub releases in place of the file.
+
+### 2026-12-04: settings added where the base had none are not a weakened check
+
+- Why: the first review of `llm-gateway-template` ended with three criticals for the
+  change that set up its checks, and only removing the checks could settle them.
+- Rejected or not built: reading a first settings file to judge whether it loosens a
+  tool's defaults. A reviewer model can still report that.

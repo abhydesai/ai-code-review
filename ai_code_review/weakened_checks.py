@@ -12,19 +12,16 @@ from pathlib import Path, PurePosixPath
 from ai_code_review.run_git import run_git
 from ai_code_review.scope import FileChange
 
-# Files that hold nothing but lint or coverage settings: any change to one is flagged.
-SETTINGS_FILES = (
-    "ruff.toml",
-    ".ruff.toml",
-    ".coveragerc",
-    "pytest.ini",
-    "eslint.config.*",
-    ".eslintrc*",
-    ".eslintignore",
-    ".prettierrc*",
-    "prettier.config.*",
-    ".prettierignore",
-    "vitest.config.*",
+# One tool's settings: the files that hold nothing else, where a change is flagged, and
+# the table that holds the same tool's settings in a file with other things in it.
+Tool = tuple[tuple[str, ...], str]
+TOOLS: tuple[Tool, ...] = (
+    (("ruff.toml", ".ruff.toml"), "tool.ruff"),
+    ((".coveragerc",), "tool.coverage"),
+    (("pytest.ini",), "tool.pytest"),
+    (("eslint.config.*", ".eslintrc*", ".eslintignore"), "eslintConfig"),
+    ((".prettierrc*", "prettier.config.*", ".prettierignore"), "prettier"),
+    (("vitest.config.*",), ""),
 )
 # Files that hold other things too: only a change under these tables is flagged.
 SETTINGS_TABLES = {
@@ -70,20 +67,67 @@ def find_weakened_checks(
 def _changed_settings(
     checkout: Path, merge_base: str, head_commit: str, change: FileChange
 ) -> list[WeakenedCheck]:
-    """Flag a changed settings file, or a changed settings table in a shared file."""
-    name = PurePosixPath(change.path).name
-    if any(fnmatch(name, pattern) for pattern in SETTINGS_FILES):
-        what = f"changes the settings file {change.path}"
-        return [WeakenedCheck(change.path, 0, name, what)]
-    if name not in SETTINGS_TABLES:
+    """Flag a changed settings file, or a changed settings table in a shared file.
+
+    Settings added where the base had none for that tool are not flagged: there was no
+    check to weaken. A new file that takes over from settings the base has is flagged.
+    """
+    path = PurePosixPath(change.path)
+
+    def base_has_settings(tool: Tool | None) -> bool:
+        return tool is not None and _base_has_settings_for(
+            checkout, merge_base, tool, path.parent
+        )
+
+    own = next((tool for tool in TOOLS if _matches(path.name, tool[0])), None)
+    if own:
+        if change.status != "added":
+            what = f"changes the settings file {change.path}"
+        elif base_has_settings(own):
+            what = f"adds the settings file {change.path} over settings the base has"
+        else:
+            return []
+        return [WeakenedCheck(change.path, 0, path.name, what)]
+    if path.name not in SETTINGS_TABLES:
         return []
-    before = _tables(checkout, f"{merge_base}:{change.old_path}", name)
-    after = _tables(checkout, f"{head_commit}:{change.path}", name)
-    return [
-        WeakenedCheck(change.path, 0, table, f"changes the settings under {table}")
-        for table in SETTINGS_TABLES[name]
-        if before.get(table) != after.get(table)
-    ]
+    before = _tables(checkout, f"{merge_base}:{change.old_path}", path.name)
+    after = _tables(checkout, f"{head_commit}:{change.path}", path.name)
+    found = []
+    for table in SETTINGS_TABLES[path.name]:
+        if before.get(table) == after.get(table):
+            continue
+        of_tool = next((tool for tool in TOOLS if tool[1] == table), None)
+        if before.get(table) is None and not base_has_settings(of_tool):
+            continue
+        what = f"changes the settings under {table}"
+        found.append(WeakenedCheck(change.path, 0, table, what))
+    return found
+
+
+def _matches(name: str, patterns: tuple[str, ...]) -> bool:
+    """Say whether the file name fits one of the patterns."""
+    return any(fnmatch(name, pattern) for pattern in patterns)
+
+
+def _base_has_settings_for(
+    checkout: Path, merge_base: str, tool: Tool, folder: PurePosixPath
+) -> bool:
+    """Say whether the base holds the tool's settings in the folder or one above it.
+
+    Those are the settings a new file or table in the folder would take over from.
+    """
+    files, table = tool
+    listed = run_git(checkout, "ls-tree", "-r", "--name-only", merge_base)[1]
+    for path in map(PurePosixPath, listed.splitlines()):
+        if not folder.is_relative_to(path.parent):
+            continue
+        if _matches(path.name, files):
+            return True
+        if path.name in SETTINGS_TABLES:
+            tables = _tables(checkout, f"{merge_base}:{path}", path.name)
+            if tables.get(table) is not None:
+                return True
+    return False
 
 
 def _tables(checkout: Path, file_at_commit: str, name: str) -> dict[str, object]:
