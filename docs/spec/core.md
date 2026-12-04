@@ -46,20 +46,22 @@ prints PASS or FAIL with the reasons, and exits with 0 or 1.
   `uv run pytest -o addopts=""`, because a project's own pytest options can fail a run
   whose one test passed, for example on a coverage threshold.
 - Test launcher. When the environment variable `AI_CODE_REVIEW_TEST_LAUNCHER` names an
-  executable, the core starts each test run through it, in the copy's folder, as
-  `<launcher> <side> <test command...>`, where the side is `head` or `base`. The
-  launcher gets the time limit in `AI_CODE_REVIEW_TEST_TIME_LIMIT_SECONDS` and leaves
-  with the test command's exit code. An exit code of 125, 126 or 127 means the launcher
-  could not run the test at all, and is treated like a command that will not start.
-  The GitHub wrapper uses this to run tests in a container. Without the variable, test
-  runs are made directly.
+  executable, by its full path or by a name on `PATH`, the core starts each test run
+  through it, in the copy's folder, as `<launcher> <side> <test command...>`, where the
+  side is `head` or `base`. The launcher gets the time limit in
+  `AI_CODE_REVIEW_TEST_TIME_LIMIT_SECONDS` and leaves with the test command's exit code.
+  An exit code of 125, 126 or 127 means the launcher could not run the test at all, and
+  is treated like a command that will not start. The GitHub wrapper uses this to run
+  tests in a container. Without the variable, test runs are made directly.
 - Verification. A run counts as a failed test only when it leaves with exit code 1
   inside the time limit. A test run the core cannot make at all, such as a command that
-  will not start, stops the review as not completed. A run refused for what the model
-  asked makes the candidate a suggestion. A refusal by the verifier's model stops the
-  review as not completed. The file a reproduction names as the source of its input
-  must exist at the head commit or be one the verifier was given, such as the work's
-  file after its deletion.
+  will not start, stops the review as not completed when it is the verifier's
+  reproduction. When a reviewer asked for the run, the reviewer is told it was refused.
+  When it is the rerun of an earlier critical, that critical stays open. A run refused
+  for what the model asked makes the candidate a suggestion. A refusal by the verifier's
+  model stops the review as not completed. The file a reproduction names as the source
+  of its input must exist at the head commit or be one the verifier was given, such as
+  the work's file after its deletion.
 - Findings log. Every earlier critical is checked again at each review, a settled one
   included, so a defect that comes back is open again without a model saying so. A
   weakened check is open while the change still weakens it.

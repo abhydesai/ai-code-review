@@ -187,7 +187,7 @@ def _run(
         # The command runs in its own session, so this stops what it started too.
         os.killpg(process.pid, signal.SIGKILL)
         output, _ = process.communicate()
-    if launcher and not timed_out and process.returncode in LAUNCHER_COULD_NOT_RUN:
+    if launcher and process.returncode in LAUNCHER_COULD_NOT_RUN:
         raise CannotRunTests(
             f"the test launcher could not run the test: exit code {process.returncode}"
         )

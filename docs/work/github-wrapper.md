@@ -46,8 +46,9 @@ Holds the model keys and read access only.
 3. If that file is a completed review of the same head commit, skip to the upload. An
    override of a reviewed commit therefore calls no model.
 4. Prepare the dependencies (below).
-5. Run `ai-code-review run` with the base, the head and the last findings file, and
-   with the test launcher named in its environment. Only this step has the model keys in its environment.
+5. Run `ai-code-review run` with the base, the head and the last findings file, and with
+   the test launcher named in its environment. Only this step has the model keys in its
+   environment.
 6. Upload the findings file as an artifact named after the pull request, whether or not
    the review completed.
 
@@ -60,6 +61,9 @@ Holds the model keys and read access only.
   nothing about containers. Built in version 2026.12.4.4; `docs/spec/core.md` has the
   detail. It is a variable and not an option on `run`, because an option would have
   to be passed through every step between the command line and the test run.
+- At the time limit the core kills the launcher, and a killed `docker run` leaves its
+  container running. The launcher therefore stops its container a few seconds before
+  the limit it is given.
 - The launcher lives in the wrapper. It runs the test command with `docker run`, with
   no network and no environment from the job, and returns the command's exit code. A
   run that cannot be started stops the review as not completed.
@@ -180,7 +184,7 @@ None. The owner approved this design on 2026-12-04.
 
 ## Notes for the next session
 
-Written and approved on 2026-12-04. Nothing is built. The first item of the plan is done; the
-scratch repo is kept for the end-to-end try. The next step is the launcher and
-the dependency install. The panel's four specs and their comparison
-are in `panels/2026-12-04-github-wrapper-design/` on the owner's machine.
+Written and approved on 2026-12-04. The first two items of the plan are done, and the
+scratch repo is kept for the end-to-end try. The next step is the launcher and the
+dependency install. The panel's four specs and their comparison are in
+`panels/2026-12-04-github-wrapper-design/` on the owner's machine.
