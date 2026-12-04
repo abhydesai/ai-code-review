@@ -280,3 +280,11 @@ built.
   so public images with `uv` and with Node, pinned by digest, do the job. This replaces
   the entry of 2026-12-04 that this repo ships the one image file.
 - Rejected or not built: an image file in this repo, built and cached per project.
+
+### 2026-12-04: the test launcher is named by an environment variable, not an option on `run`
+
+- Why: the variable `AI_CODE_REVIEW_TEST_LAUNCHER` is read in the one place that starts
+  a test run. This replaces the `--test-launcher` option named in the entry of
+  2026-12-04 on the design of the GitHub wrapper.
+- Rejected or not built: an option on `run`, which would have to be passed through
+  every step between the command line and the test run.

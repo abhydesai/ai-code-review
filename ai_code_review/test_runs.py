@@ -7,12 +7,22 @@ import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from typing import Literal
 
 from ai_code_review.run_git import run_git
 
 MODEL_KEY_NAMES = ("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY")
 TIME_LIMIT_SECONDS = 300
 OUTPUT_CHARACTERS_KEPT = 4000
+# Names an executable that starts each test run in place of the core, for example in a
+# container. It is called as `<launcher> <side> <test command...>` in the copy's folder.
+TEST_LAUNCHER_VARIABLE = "AI_CODE_REVIEW_TEST_LAUNCHER"
+# Tells the launcher the time limit, so it can stop what it started.
+TIME_LIMIT_VARIABLE = "AI_CODE_REVIEW_TEST_TIME_LIMIT_SECONDS"
+# What `docker run` and a shell leave with when they could not run the command at all.
+LAUNCHER_COULD_NOT_RUN = (125, 126, 127)
+
+Side = Literal["head", "base"]
 
 
 class RefusedTestRun(ValueError):
@@ -48,8 +58,10 @@ def run_test_on_head_and_base(
         _refuse_unless_safe(checkout, commit, test_path, test_command, allowed_commands)
     command = [*shlex.split(test_command), test_path]
     head, base = (
-        _run_on_copy(checkout, commit, test_path, test_text, command, time_limit_seconds)
-        for commit in (head_commit, base_commit)
+        _run_on_copy(
+            checkout, commit, side, test_path, test_text, command, time_limit_seconds
+        )
+        for commit, side in ((head_commit, "head"), (base_commit, "base"))
     )
     return head, base
 
@@ -63,11 +75,11 @@ def run_test_on_commit(
     allowed_commands: tuple[str, ...],
     time_limit_seconds: float = TIME_LIMIT_SECONDS,
 ) -> RunResult:
-    """Run the test file on a copy of one commit."""
+    """Run the test file on a copy of one commit, the head of the change."""
     _refuse_unless_safe(checkout, commit, test_path, test_command, allowed_commands)
     command = [*shlex.split(test_command), test_path]
     return _run_on_copy(
-        checkout, commit, test_path, test_text, command, time_limit_seconds
+        checkout, commit, "head", test_path, test_text, command, time_limit_seconds
     )
 
 
@@ -97,6 +109,7 @@ def _refuse_unless_safe(
 def _run_on_copy(
     checkout: Path,
     commit: str,
+    side: Side,
     test_path: str,
     test_text: str,
     command: list[str],
@@ -123,7 +136,7 @@ def _run_on_copy(
             test_file.write_text(test_text, encoding="utf-8")
         except (OSError, ValueError) as error:
             raise RefusedTestRun(f"{test_path} could not be written: {error}") from error
-        return _run(command, copy, time_limit_seconds)
+        return _run(command, copy, side, time_limit_seconds)
 
 
 def _copy_commit(checkout: Path, commit: str, copy: Path, index: Path) -> None:
@@ -141,11 +154,17 @@ def _copy_commit(checkout: Path, commit: str, copy: Path, index: Path) -> None:
         raise CannotRunTests(f"git could not copy the code at {commit}")
 
 
-def _run(command: list[str], folder: Path, time_limit_seconds: float) -> RunResult:
+def _run(
+    command: list[str], folder: Path, side: Side, time_limit_seconds: float
+) -> RunResult:
     """Run the command without the model keys and stop it at the time limit."""
     environment = {
         name: value for name, value in os.environ.items() if name not in MODEL_KEY_NAMES
     }
+    launcher = environment.get(TEST_LAUNCHER_VARIABLE, "")
+    if launcher:
+        command = [launcher, side, *command]
+        environment[TIME_LIMIT_VARIABLE] = str(time_limit_seconds)
     try:
         process = subprocess.Popen(
             command,
@@ -168,6 +187,10 @@ def _run(command: list[str], folder: Path, time_limit_seconds: float) -> RunResu
         # The command runs in its own session, so this stops what it started too.
         os.killpg(process.pid, signal.SIGKILL)
         output, _ = process.communicate()
+    if launcher and not timed_out and process.returncode in LAUNCHER_COULD_NOT_RUN:
+        raise CannotRunTests(
+            f"the test launcher could not run the test: exit code {process.returncode}"
+        )
     return RunResult(
         passed=process.returncode == 0 and not timed_out,
         exit_code=process.returncode,

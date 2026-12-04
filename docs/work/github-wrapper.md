@@ -46,17 +46,20 @@ Holds the model keys and read access only.
 3. If that file is a completed review of the same head commit, skip to the upload. An
    override of a reviewed commit therefore calls no model.
 4. Prepare the dependencies (below).
-5. Run `ai-code-review run` with the base, the head, the last findings file and the
-   test launcher. Only this step has the model keys in its environment.
+5. Run `ai-code-review run` with the base, the head and the last findings file, and
+   with the test launcher named in its environment. Only this step has the model keys in its environment.
 6. Upload the findings file as an artifact named after the pull request, whether or not
    the review completed.
 
 ### The container for test runs
 
-- The core gets one new option, `--test-launcher <executable>`. With it, the core
-  starts each test run by calling the executable with the side (`base` or `head`), the
-  folder of the copy it made and the test command. Without it, test runs are made as
-  they are today. The core knows nothing about containers.
+- The core reads one new environment variable, `AI_CODE_REVIEW_TEST_LAUNCHER`, which
+  names an executable. With it, the core starts each test run by calling the
+  executable, in the folder of the copy it made, with the side (`base` or `head`) and
+  the test command. Without it, test runs are made as they are today. The core knows
+  nothing about containers. Built in version 2026.12.4.4; `docs/spec/core.md` has the
+  detail. It is a variable and not an option on `run`, because an option would have
+  to be passed through every step between the command line and the test run.
 - The launcher lives in the wrapper. It runs the test command with `docker run`, with
   no network and no environment from the job, and returns the command's exit code. A
   run that cannot be started stops the review as not completed.
@@ -124,7 +127,7 @@ review job looks it up through GitHub's API by the artifact's name.
 
 - [x] Try GitHub's behavior in a scratch repo with placeholder workflows. Results
       below.
-- [ ] The core's `--test-launcher` option. New version.
+- [x] The core's test launcher variable. Version 2026.12.4.4.
 - [ ] The launcher and the dependency install, tested with Docker in CI.
 - [ ] `github_wrapper/`: reading the request, the last findings file, placing and
       posting findings, the status.
@@ -178,6 +181,6 @@ None. The owner approved this design on 2026-12-04.
 ## Notes for the next session
 
 Written and approved on 2026-12-04. Nothing is built. The first item of the plan is done; the
-scratch repo is kept for the end-to-end try. The next step is the core's
-`--test-launcher` option. The panel's four specs and their comparison
+scratch repo is kept for the end-to-end try. The next step is the launcher and
+the dependency install. The panel's four specs and their comparison
 are in `panels/2026-12-04-github-wrapper-design/` on the owner's machine.

@@ -8,6 +8,9 @@ import pytest
 
 from ai_code_review.test_runs import (
     MODEL_KEY_NAMES,
+    TEST_LAUNCHER_VARIABLE,
+    TIME_LIMIT_SECONDS,
+    TIME_LIMIT_VARIABLE,
     CannotRunTests,
     RefusedTestRun,
     RunResult,
@@ -184,3 +187,36 @@ def test_the_copy_holds_every_committed_file_whatever_the_commit_says_of_exports
     on_head, on_base = _run(repo, base, head, CHECK_ADD)
     assert "add is wrong" in on_head.output
     assert on_base.passed
+
+
+def _launcher(tmp_path: Path, last_line: str) -> Path:
+    """Write a launcher that notes how it was called, then does what the line says."""
+    launcher = tmp_path / "launcher"
+    noted = tmp_path / "noted"
+    limit = f"${TIME_LIMIT_VARIABLE}"
+    launcher.write_text(
+        f'#!/bin/sh\necho "$1 {limit}" >> {shlex.quote(str(noted))}\nshift\n{last_line}\n'
+    )
+    launcher.chmod(0o755)
+    return launcher
+
+
+def test_with_a_launcher_each_run_is_started_through_it_with_its_side(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base, head = _two_commits(repo)
+    launcher = _launcher(tmp_path, 'exec "$@"')
+    monkeypatch.setenv(TEST_LAUNCHER_VARIABLE, str(launcher))
+    on_head, on_base = _run(repo, base, head, CHECK_ADD)
+    assert (on_head.passed, on_base.passed) == (False, True)
+    noted = (tmp_path / "noted").read_text().splitlines()
+    assert noted == [f"head {TIME_LIMIT_SECONDS}", f"base {TIME_LIMIT_SECONDS}"]
+
+
+def test_a_launcher_that_could_not_run_the_test_is_an_error_and_not_a_failed_test(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base, head = _two_commits(repo)
+    monkeypatch.setenv(TEST_LAUNCHER_VARIABLE, str(_launcher(tmp_path, "exit 125")))
+    with pytest.raises(CannotRunTests, match="launcher"):
+        _run(repo, base, head, CHECK_ADD)

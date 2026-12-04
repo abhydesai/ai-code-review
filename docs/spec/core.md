@@ -45,6 +45,14 @@ prints PASS or FAIL with the reasons, and exits with 0 or 1.
   plain path inside the copy. The default pytest command is
   `uv run pytest -o addopts=""`, because a project's own pytest options can fail a run
   whose one test passed, for example on a coverage threshold.
+- Test launcher. When the environment variable `AI_CODE_REVIEW_TEST_LAUNCHER` names an
+  executable, the core starts each test run through it, in the copy's folder, as
+  `<launcher> <side> <test command...>`, where the side is `head` or `base`. The
+  launcher gets the time limit in `AI_CODE_REVIEW_TEST_TIME_LIMIT_SECONDS` and leaves
+  with the test command's exit code. An exit code of 125, 126 or 127 means the launcher
+  could not run the test at all, and is treated like a command that will not start.
+  The GitHub wrapper uses this to run tests in a container. Without the variable, test
+  runs are made directly.
 - Verification. A run counts as a failed test only when it leaves with exit code 1
   inside the time limit. A test run the core cannot make at all, such as a command that
   will not start, stops the review as not completed. A run refused for what the model

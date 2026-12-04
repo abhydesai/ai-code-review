@@ -3,6 +3,12 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.4.4
+
+- The environment variable `AI_CODE_REVIEW_TEST_LAUNCHER` can name an executable that
+  starts each test run in place of the core, for example in a container. Without it,
+  nothing changes.
+
 ## 2026.12.4.3
 
 - Lint, coverage and test settings added where the base had none are no longer flagged
