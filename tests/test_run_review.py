@@ -3,6 +3,7 @@
 import json
 import shlex
 import sys
+import tomllib
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -85,6 +86,13 @@ def test_a_defect_shown_by_a_reproduction_is_an_open_critical_and_fails_the_gate
     assert file.cost_usd == pytest.approx(0.2)
     assert file.cost_by_model_usd == pytest.approx({"model-a": 0.1, VERIFIER: 0.1})
     assert not _passes(repo, file)
+
+
+def test_a_findings_file_records_the_version_set_in_pyproject(repo: Path) -> None:
+    _, file = _first_round(repo)
+    pyproject = Path(__file__).parent.parent / "pyproject.toml"
+    project = tomllib.loads(pyproject.read_text())["project"]
+    assert file.core_version == project["version"]
 
 
 def test_the_next_review_settles_a_critical_when_its_reproduction_passes(

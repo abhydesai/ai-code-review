@@ -12,7 +12,9 @@ completed, with or without criticals, and with 1 when it did not.
 
 - The last review's findings file is the one given with `--previous`. Without it, `run`
   uses the file at `--out` when it exists and its commit leads to the one under review.
-- The findings file records what the review cost in total and for each model.
+- The findings file records what the review cost in total and for each model, and
+  the version of the core that wrote it. A findings file in an earlier format is
+  refused.
 
 `ai-code-review gate --findings <file> [--head <commit>] [--override-commit <commit>]`
 prints PASS or FAIL with the reasons, and exits with 0 or 1.

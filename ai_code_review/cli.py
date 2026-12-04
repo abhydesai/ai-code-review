@@ -4,6 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from ai_code_review import VERSION
 from ai_code_review.findings import (
     FindingsError,
     FindingsFile,
@@ -20,6 +21,7 @@ from ai_code_review.settings import SettingsError, read_settings
 def main(arguments: list[str] | None = None) -> int:
     """Run the command and return its exit code: 0 for done or pass, 1 otherwise."""
     parser = argparse.ArgumentParser(prog="ai-code-review", description=__doc__)
+    parser.add_argument("--version", action="version", version=VERSION)
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="review a change and write a findings file")
     run.add_argument("--base", required=True, help="the commit the change starts from")

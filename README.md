@@ -57,6 +57,10 @@ Then put two keys in `.env`: `OPENROUTER_API_KEY` for the reviewers and
 `ANTHROPIC_API_KEY` for the verifier. Git ignores `.env`. The keys can also be set in the
 environment.
 
+By default the reviewers are `openai/gpt-6.2-sol`, `google/gemini-4-carbon` and
+`moonshotai/kimi-k3.1-pro`, and the verifier is `claude-opus-5-5`. A review sends the diff
+to each of them.
+
 A review calls paid model APIs. It stops, as not completed, when it reaches the spending
 cap for one review.
 
@@ -89,6 +93,19 @@ A project may carry one optional file, `.ai-code-review.toml`, at its root. It c
 reviewer and verifier models, the spending caps, the round cap, the excluded paths and the
 test commands. It is read from the base commit. The "Settings" table in `docs/SPEC.md`
 lists every setting and its default.
+
+## Versions
+
+The version is a date, such as `2026.12.4`, and each version has a git tag of the same
+name. A change gets a new version when it alters how a review behaves, so a change to the
+documents alone does not.
+
+```
+uv run ai-code-review --version
+```
+
+Each findings file also records the version that wrote it. To update, run `git pull` and
+`uv sync` in this repo's folder.
 
 ## Work on this repo
 

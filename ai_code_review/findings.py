@@ -10,7 +10,7 @@ from typing import Any
 
 from ai_code_review.settings import EVIDENCE_KINDS
 
-FORMAT = 1
+FORMAT = 2
 KINDS = ("critical", "suggestion", "pre_existing")
 INPUT_SOURCES = ("fixture", "spec", "schema", "caller")
 
@@ -69,6 +69,7 @@ class FindingsFile:
     base_commit: str
     head_commit: str
     completed: bool
+    core_version: str = ""
     not_completed_reason: str = ""
     last_reviewed_commit: str = ""
     rounds: int = 0

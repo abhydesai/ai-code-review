@@ -17,6 +17,8 @@
 - Follow the coding standards in `docs/agents/STANDARDS.md`.
 - Keep the work's file in `docs/work/` current.
 - When the user decides for or against something, add an entry to `docs/DECISIONS.md`.
+- In a change that alters how a review behaves, set the version in `pyproject.toml`
+  to the day's date, as "Versions" in `docs/SPEC.md` describes, and run `uv sync`.
 - Update `docs/SPEC.md` in the same change that alters how the app works, and
   `docs/TECH_STACK.md` in the same change that adds or replaces a choice.
 

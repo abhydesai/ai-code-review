@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from ai_code_review import VERSION
 from ai_code_review.findings import Finding, FindingsFile, finding_id, fold_candidates
 from ai_code_review.gate import count_rounds
 from ai_code_review.models import (
@@ -78,6 +79,7 @@ def run_review(
         base_commit=base_commit,
         head_commit=head_commit,
         completed=completed,
+        core_version=VERSION,
         not_completed_reason=reason,
         last_reviewed_commit=head_commit if completed else earlier_reviewed,
         rounds=count_rounds(previous, head_commit, completed, kept),

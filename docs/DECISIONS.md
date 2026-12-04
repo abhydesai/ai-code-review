@@ -153,3 +153,11 @@ built.
   caps are corrected, and "raised by every reviewer" is counted, from reviews of new
   changes.
 - Rejected or not built: the replay on past changes.
+
+### 2026-12-04: the version is a date, with a git tag of the same name
+
+- Why: a change to the rules, the default settings or the prompts changes what a review
+  reports, so a user needs to know which version ran. A date matches
+  `agent-repo-template`. `ai-code-review --version` prints it and each findings file
+  records it.
+- Rejected or not built: a new version for a change to the documents alone.

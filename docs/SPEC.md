@@ -144,6 +144,16 @@ Three rules hold whatever the file says:
 - A critical always needs evidence the core checked.
 - Settings are read from the base branch, so a change cannot relax its own review.
 
+## Versions
+
+The version is a date, such as `2026.12.4`, set in `pyproject.toml`. A change gets a new
+version when it alters how a review behaves: the rules, the default settings, the prompts
+or the findings file. A second version on the same day adds a number, as in
+`2026.12.4.1`. Each version has a git tag of the same name.
+
+`ai-code-review --version` prints the version, and each findings file records the version
+that wrote it.
+
 ## Areas
 
 - Core: `ai_code_review/`. Built first, on a person's machine. Detail in
