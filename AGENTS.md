@@ -28,6 +28,7 @@
   doesn't suit this project, ask first.
 - Review the change as described in `docs/agents/REVIEW.md` and fix the findings.
 - Follow `docs/agents/IMPROVE.md`.
+- Update `CHANGELOG.md` when the change is one a user of the project would notice.
 - Close the work's file in `docs/work/`: move what lasts into `docs/SPEC.md` and
   `docs/DECISIONS.md`, then delete it.
 

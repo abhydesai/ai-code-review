@@ -104,8 +104,8 @@ documents alone does not.
 uv run ai-code-review --version
 ```
 
-Each findings file also records the version that wrote it. To update, run `git pull` and
-`uv sync` in this repo's folder.
+Each findings file also records the version that wrote it. `CHANGELOG.md` lists what
+changed in each version. To update, run `git pull` and `uv sync` in this repo's folder.
 
 ## Work on this repo
 
@@ -123,6 +123,7 @@ model replies and call no paid API.
 | `docs/SPEC.md` | How the whole app works, and what is built |
 | `docs/spec/core.md` | The core in detail, and the limits of its rules |
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
+| `CHANGELOG.md` | What changed in each version |
 | `docs/TECH_STACK.md` | The main technology choices |
 
 ## License

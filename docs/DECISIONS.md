@@ -167,3 +167,9 @@ built.
 - Why: the person would want to know of it, and a suggestion never fails the check. Four
   models read the earlier prompt two ways on this, so the prompt now says it.
 - Rejected or not built: telling reviewers to leave such a defect out.
+
+### 2026-12-04: `CHANGELOG.md` lists what changed in each version
+
+- Why: `agent-repo-template` gives a changelog to a project that is released to others
+  in versions, and this one is a command-line tool that others run.
+- Rejected or not built: notes on GitHub releases in place of the file.
