@@ -3,6 +3,17 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.4.3
+
+- Lint, coverage and test settings added where the base had none are no longer flagged
+  as a weakened check. Before, the change that first set up a project's checks ended
+  with criticals that only removing the checks could settle. A new settings file is
+  still flagged when it takes over from settings the base has for the same tool.
+- A reviewer reports a new settings file or table that loosens a tool.
+- A review no longer looks for every way a value the project controls could go wrong,
+  such as an unusual file name or a malformed response, unless the project's standards
+  or spec ask for it.
+
 ## 2026.12.4.2
 
 - A reproduction may take its input from a file the verifier was given, such as the

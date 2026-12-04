@@ -50,11 +50,7 @@ def test_a_pyproject_that_can_no_longer_be_read_is_flagged(repo: Path) -> None:
     found = _weakened(
         repo, {"pyproject.toml": PYPROJECT}, {"pyproject.toml": "[tool.ruff\n"}
     )
-    assert {check.anchor for check in found} == {
-        "tool.ruff",
-        "tool.pytest",
-        "tool.coverage",
-    }
+    assert {check.anchor for check in found} == {"tool.ruff", "tool.pytest"}
 
 
 def test_a_changed_script_in_package_json_is_flagged_and_a_dependency_is_not(
@@ -66,6 +62,87 @@ def test_a_changed_script_in_package_json_is_flagged_and_a_dependency_is_not(
     softened = bumped.replace("eslint .", "eslint . || true")
     (found,) = _weakened(repo, {"package.json": bumped}, {"package.json": softened})
     assert found.anchor == "scripts"
+
+
+def test_settings_added_where_the_base_had_none_are_not_flagged(repo: Path) -> None:
+    package = '{"scripts": {"lint": "eslint ."}}'
+    after: dict[str, str | None] = {
+        "pyproject.toml": PYPROJECT,
+        "package.json": package,
+        "ruff.toml": "line-length = 90\n",
+    }
+    assert _weakened(repo, {"app.py": "a\n"}, after) == ()
+
+
+def test_a_settings_table_added_to_a_file_that_had_none_is_not_flagged(
+    repo: Path,
+) -> None:
+    without_ruff = PYPROJECT.replace("[tool.ruff]\nline-length = 90\n\n", "")
+    assert (
+        _weakened(repo, {"pyproject.toml": without_ruff}, {"pyproject.toml": PYPROJECT})
+        == ()
+    )
+
+
+@pytest.mark.parametrize(
+    "new_file", ["pytest.ini", "ruff.toml", "tests/pytest.ini", "app/pyproject.toml"]
+)
+def test_new_settings_are_flagged_when_they_take_over_from_settings_the_base_has(
+    repo: Path, new_file: str
+) -> None:
+    text = PYPROJECT if new_file.endswith("pyproject.toml") else ""
+    (found, *_) = _weakened(repo, {"pyproject.toml": PYPROJECT}, {new_file: text})
+    assert found.path == new_file
+
+
+@pytest.mark.parametrize(
+    ("before", "new_file", "text"),
+    [
+        ({"setup.cfg": "[tool:pytest]\naddopts = -x\n"}, "pytest.ini", "[pytest]\n"),
+        ({"tox.ini": "[coverage:report]\nfail_under = 80\n"}, ".coveragerc", ""),
+        ({"package.json": '{"scripts": {"lint": "eslint ."}}'}, "app/package.json", "{}"),
+        ({'odd "q"/pyproject.toml': PYPROJECT}, 'odd "q"/pytest.ini', ""),
+        ({"odd\rname/pyproject.toml": PYPROJECT}, "odd\rname/pytest.ini", ""),
+        ({"ruff.toml": "line-length = 90\n"}, "app/ruff.toml", ""),
+        ({"eslint.config.mjs": "export default [];\n"}, ".eslintignore", "dist\n"),
+    ],
+)
+def test_new_settings_are_flagged_whichever_file_holds_the_base_s_settings(
+    repo: Path, before: dict[str, str | None], new_file: str, text: str
+) -> None:
+    if new_file.endswith("package.json"):
+        text = '{"scripts": {"lint": "eslint . || true"}}'
+    (found,) = _weakened(repo, before, {new_file: text})
+    assert found.path == new_file
+
+
+def test_a_comment_that_names_a_section_is_not_settings_the_base_has(repo: Path) -> None:
+    before: dict[str, str | None] = {"setup.cfg": "# pytest reads [tool:pytest] here\n"}
+    assert _weakened(repo, before, {"pytest.ini": "[pytest]\n"}) == ()
+
+
+def test_new_settings_are_not_flagged_when_only_another_folder_has_that_tool_s_settings(
+    repo: Path,
+) -> None:
+    before: dict[str, str | None] = {"backend/pyproject.toml": PYPROJECT}
+    after: dict[str, str | None] = {
+        "frontend/ruff.toml": "line-length = 90\n",
+        "frontend/pyproject.toml": PYPROJECT,
+    }
+    assert _weakened(repo, before, after) == ()
+
+
+def test_a_removed_settings_table_is_flagged(repo: Path) -> None:
+    without_ruff = PYPROJECT.replace("[tool.ruff]\nline-length = 90\n\n", "")
+    (found,) = _weakened(
+        repo, {"pyproject.toml": PYPROJECT}, {"pyproject.toml": without_ruff}
+    )
+    assert found.anchor == "tool.ruff"
+
+
+def test_a_deleted_settings_file_is_flagged(repo: Path) -> None:
+    (found,) = _weakened(repo, {"ruff.toml": "line-length = 90\n"}, {"ruff.toml": None})
+    assert found.path == "ruff.toml"
 
 
 @pytest.mark.parametrize(
