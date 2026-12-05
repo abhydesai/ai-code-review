@@ -31,3 +31,5 @@ Add one line per mistake at the end: the date and what went wrong.
   naming the finding, so a suggestion later confirmed as a critical was not posted.
 - 2026-12-04: one failed call to GitHub, made before the status was set, left the
   commit with no status, where the spec asks for a failure in every other case.
+- 2026-12-04: a decision entry stated that a pull request was merged, taken from a
+  message and not checked; the pull request was still open.

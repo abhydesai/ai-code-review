@@ -17,6 +17,8 @@ Update it in the same change that adds or replaces a choice.
 - OpenRouter for the three reviewers. One key reaches every vendor.
 - The Anthropic API, called directly, for the verifier.
 - GitHub Actions for the wrapper. No service to host.
-- A container with no network for running reproductions on GitHub.
+- A container with no network for running reproductions on GitHub. The images are
+  public ones, `ghcr.io/astral-sh/uv:python3.13-bookworm-slim` and
+  `node:24-bookworm-slim`, pinned by digest. This repo builds and ships no image.
 - pytest, `ruff` and `ty` for the checks, as `docs/agents/CHECKS.md` gives for a Python
   backend. This repo has no frontend, so it sets up only that half.

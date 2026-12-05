@@ -14,6 +14,11 @@ version is first.
 
 ## 2026.12.4.5
 
+- This is the first version that holds the GitHub wrapper. A project copies
+  `.github/workflows/review-pull-requests.yaml` and adds the two model keys to its
+  Actions secrets, and every pull request into its default branch is reviewed: the
+  findings are posted as one review and a status named `AI code review` is set. "Run
+  it on every pull request" in `README.md` has the steps.
 - A change to the settings of a lint, coverage or test tool is now reported as a
   suggestion and no longer fails the gate. Before, any such change was a critical that
   only undoing the change could settle, also when it made the check stricter. An added

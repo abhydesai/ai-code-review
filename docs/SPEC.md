@@ -96,6 +96,9 @@ two jobs:
 Nothing is posted for a draft. The findings log is kept as an artifact of the workflow
 run. The override is a manual start of the workflow by a person, tied to one commit.
 
+What starts a review, the steps of each job, the containers, where each finding is
+posted and the limits as built are in `docs/spec/github-wrapper.md`.
+
 The check starts as advisory: it is visible and does not block a merge. The person makes
 it required in the branch rules once 20 pull requests and 15 checked criticals show at
 most 1 wrong critical in 10. `ai-code-review stats` will report those numbers. It is
@@ -119,7 +122,7 @@ at once.
 | Setting | Without the file |
 |---|---|
 | Reviewers: the models that each read the whole diff | `openai/gpt-6.2-sol`, `google/gemini-4-carbon` and `moonshotai/kimi-k3.1-pro`, through OpenRouter |
-| Which kinds of evidence can make a critical | A test or command the core runs, and a weakened check |
+| Which kinds of evidence can make a critical | A test or command the core runs, and an added skip |
 | Round cap and round warning | 6 and 3 |
 | Spending caps: for one review of a commit, and for one pull request across its rounds | $2 and $10. A review that reaches a cap stops as not completed |
 | Most findings per round | No limit on criticals, 15 suggestions, 5 pre-existing defects. The round says how many were left out |
@@ -148,5 +151,5 @@ that wrote it.
 
 - Core: `ai_code_review/`. Built first, on a person's machine. Detail in
   `docs/spec/core.md`.
-- GitHub wrapper: `github_wrapper/` and `.github/workflows/`. Built. Its design is in `docs/work/github-wrapper.md` until that work is
-  closed.
+- GitHub wrapper: `github_wrapper/` and `.github/workflows/`. Detail in
+  `docs/spec/github-wrapper.md`.

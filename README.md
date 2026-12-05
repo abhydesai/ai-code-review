@@ -183,6 +183,7 @@ model replies and call no paid API.
 | `AGENTS.md` | How to work in this repo |
 | `docs/SPEC.md` | How the whole app works |
 | `docs/spec/core.md` | The core in detail, and the limits of its rules |
+| `docs/spec/github-wrapper.md` | The GitHub wrapper in detail, and its limits |
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `CHANGELOG.md` | What changed in each version |
 | `docs/TECH_STACK.md` | The main technology choices |
