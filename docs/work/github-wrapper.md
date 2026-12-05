@@ -231,7 +231,8 @@ review job looks it up through GitHub's API by the artifact's name.
       `.github/workflows/ai-code-review.yaml` and `review-pull-requests.yaml`, and
       not run yet. They can only be tried from `main`, on a pull request.
 - [ ] Make this repo public, after a look through its git history.
-- [ ] Try it on a pull request in this repo, then in `llm-gateway-template`.
+- [ ] Try it on a pull request in this repo, then in `llm-gateway-template`. Tried
+      here on pull request 5, with the results below; `llm-gateway-template` is left.
 - [ ] A README section, "Run it on every pull request": copy the thin workflow, add the
       two keys as Actions secrets, open a pull request. It says the check can be made
       required only on a public repo or with GitHub Pro. Written in the change that
@@ -297,6 +298,26 @@ person's token, on the same pull request:
 - Still to check, in the workflow: the same calls with the Actions token and the
   permissions each job is given, and what GitHub answers when the gate job's token
   may not read the settings file.
+
+Tried on 2026-12-04 with the workflows themselves, on pull request 5 of this repo:
+
+- A first commit that changed one docstring was reviewed in 36 seconds for $0.14.
+  The three reviewers answered with no finding, the findings file was kept as an
+  artifact, the status was set to success and a review saying PASS was posted by
+  `github-actions[bot]`.
+- On a pull request event the manual inputs were empty, the fetch of the pull
+  request's commits had credentials after two checkouts, and the artifact was passed
+  from the review job to the gate job.
+- A second commit put an off-by-one into the gate's round cap on purpose. The last
+  findings file was fetched with the Actions token. All three reviewers raised the
+  defect, the verifier confirmed it with a test run in a container on the head and on
+  the base, and the review cost $0.57. The critical was posted as a comment on the
+  changed line, the body said FAIL and round 1, and the status was set to failure.
+- A third commit took the defect out again. The stored test was run again and passed,
+  the body listed the critical as settled, no second comment was posted on its line,
+  and the status turned to success. The review cost $0.11, and the three reviews of
+  the pull request $0.82 together.
+- Still to try: the manual start, Vitest in a container, and a call from another repo.
 
 ## Open questions
 
