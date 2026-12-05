@@ -410,3 +410,12 @@ built.
   answers, it reports findings nobody checked, and it changes three modules of the
   core. Also not built: reusing a stopped review's answers in the next review of the
   same commit, saving the verifier's answers, and uploading the folder on GitHub.
+
+### 2026-12-04: no `ai-code-review stats` command
+
+- Why: the owner does not think it is needed. The numbers it would report depend on a
+  person's judgment of each critical as right or wrong, which nothing records, and
+  one person can count them from the posted reviews.
+- Rejected or not built: a command that reports the count of pull requests, the count
+  of checked criticals and the share of wrong ones, with a way to record a person's
+  verdict on each critical.

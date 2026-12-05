@@ -103,8 +103,7 @@ posted and the limits as built are in `docs/spec/github-wrapper.md`.
 
 The check starts as advisory: it is visible and does not block a merge. The person makes
 it required in the branch rules once 20 pull requests and 15 checked criticals show at
-most 1 wrong critical in 10. `ai-code-review stats` will report those numbers. It is
-not built yet.
+most 1 wrong critical in 10. The person counts these from the posted reviews.
 
 ### What differs between the two places
 
