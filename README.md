@@ -86,6 +86,11 @@ uv run ai-code-review gate --checkout ~/code/my-project --findings findings.json
 `run` prints a line as each step ends, then the findings, and writes the findings file.
 It exits with 0 when the review completed, with or without criticals.
 
+`run` also saves each reviewer's answer, as the model returned it, in a folder beside the
+findings file: `findings.answers/` for `findings.json`. A review that stops before it
+completes reports no new findings, and this folder holds what the reviewers that answered
+returned. These answers are not checked.
+
 `gate` prints PASS or FAIL with the reasons. It passes only when the review completed, no
 critical is open, and the change has not reached the round cap.
 

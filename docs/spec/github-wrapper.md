@@ -55,7 +55,8 @@ artifacts, and `pull-requests: read`.
    with the test launcher named in its environment. Only this step has the model keys
    in its environment.
 8. Uploads the findings file as the artifact `ai-code-review-findings-pr-<number>`,
-   whether or not the review completed.
+   whether or not the review completed. The reviewers' answers that `run` saves beside
+   it are not uploaded.
 
 ## The containers for test runs
 

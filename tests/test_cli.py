@@ -54,11 +54,18 @@ def test_run_writes_the_findings_file_and_prints_the_open_findings(
     base = commit_files(repo, {"app.py": "a\n"})
     out = tmp_path / "findings.json"
     seen: list[Any] = []
+    answers_folders: list[Path] = []
 
     def run_review(
-        checkout: Path, base: str, head: str, previous: Any, report: Any
+        checkout: Path,
+        base: str,
+        head: str,
+        previous: Any,
+        report: Any,
+        answers_folder: Path,
     ) -> FindingsFile:
         seen.append((checkout, base, head, previous))
+        answers_folders.append(answers_folder)
         report("model-a answered: 1 finding; $0.10 spent so far")
         return _file(base, WEAKENED)
 
@@ -67,6 +74,7 @@ def test_run_writes_the_findings_file_and_prints_the_open_findings(
     assert cli.main(arguments) == 0
     assert read_findings_file(out) == _file(base, WEAKENED)
     assert seen[0] == (repo, base, "HEAD", None)
+    assert answers_folders[0] == tmp_path / "findings.answers"
     printed = capsys.readouterr()
     assert "critical  app.py:3  The change weakens a check" in printed.out
     assert "Rounds that ended with an open critical: 1." in printed.out
@@ -141,7 +149,7 @@ def test_run_does_not_take_up_a_findings_file_left_by_another_change(
     seen: list[Any] = []
 
     def run_review(
-        checkout: Path, base: str, head: str, previous: Any, report: Any
+        checkout: Path, base: str, head: str, previous: Any, **more: Any
     ) -> FindingsFile:
         seen.append(previous)
         return _file(base)

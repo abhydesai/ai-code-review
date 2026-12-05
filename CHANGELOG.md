@@ -3,6 +3,13 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.4.7
+
+- `run` saves each reviewer's answer, as the model returned it, in a folder beside the
+  findings file: `findings.answers/` for `findings.json`. A review that stops before
+  it completes still reports no new findings, and the folder holds what the reviewers
+  that answered returned.
+
 ## 2026.12.4.6
 
 - A deleted test file, a test file renamed so that it is no longer run, and a test

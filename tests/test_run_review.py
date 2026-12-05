@@ -365,3 +365,28 @@ def test_a_review_reports_each_step_as_it_ends(repo: Path) -> None:
         "1 earlier critical checked again, 0 still open",
         "model-a answered: 0 findings; $0.10 spent so far",
     ]
+
+
+def test_a_review_replaces_the_answers_an_earlier_review_saved(
+    repo: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    folder = tmp_path_factory.mktemp("out") / "findings.answers"
+    folder.mkdir()
+    (folder / "model-of-an-earlier-review.txt").write_text("{}")
+    base = _base(repo)
+    head = commit_files(repo, {"app.py": WRONG})
+    models = MadeUpModels({"model-a": [findings_answer()]})
+    file = run_review(repo, base, head, ask=models, answers_folder=folder)
+    assert file.completed
+    assert [saved.name for saved in folder.iterdir()] == ["model-a.txt"]
+
+
+def test_a_review_that_asks_no_reviewer_keeps_the_answers_saved_earlier(
+    repo: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    folder = tmp_path_factory.mktemp("out") / "findings.answers"
+    folder.mkdir()
+    (folder / "model-a.txt").write_text("{}")
+    base = _base(repo)
+    run_review(repo, base, base, ask=MadeUpModels({}), answers_folder=folder)
+    assert [saved.name for saved in folder.iterdir()] == ["model-a.txt"]

@@ -15,6 +15,7 @@ from ai_code_review.models import (
     read_json_answer,
 )
 from ai_code_review.run_git import run_git
+from ai_code_review.saved_answers import empty_answers_folder, save_answer
 from ai_code_review.scope import Scope
 from ai_code_review.settings import Settings
 from ai_code_review.test_runs import CannotRunTests
@@ -44,8 +45,18 @@ def review_change(
     spending: Spending,
     ask: Ask = ask_model,
     report: Report = report_nothing,
+    answers_folder: Path | None = None,
 ) -> ReviewResult:
-    """Ask every reviewer for candidates; the review completes only if all answer."""
+    """Ask every reviewer for candidates; the review completes only if all answer.
+
+    With a folder, each answer is saved there as it arrives, before it is read, in
+    place of the answers an earlier review saved.
+    """
+    if answers_folder:
+        try:
+            empty_answers_folder(answers_folder)
+        except OSError as error:
+            report(f"{answers_folder} could not be emptied: {error}")
     system = (PROMPTS / "reviewer.md").read_text()
     prompt = describe_change(scope)
 
@@ -56,6 +67,8 @@ def review_change(
         )
         try:
             answer = ask(OPENROUTER, model, system, prompt, tools, spending)
+            if answers_folder:
+                _save(answers_folder, model, answer, report)
             found = _candidates(checkout, scope.head_commit, model, answer)
         except (ModelError, CannotRunTests, *BROKEN_BY_WHAT_IT_WAS_GIVEN):
             report(f"{model} did not answer; ${spending.spent_usd:.2f} spent so far")
@@ -82,6 +95,14 @@ def review_change(
     if problems:
         return ReviewResult(not_completed_reason="; ".join(problems))
     return ReviewResult(candidates=tuple(candidates))
+
+
+def _save(folder: Path, model: str, answer: str, report: Report) -> None:
+    """Save a reviewer's answer; a save that fails is reported and stops nothing."""
+    try:
+        save_answer(folder, model, answer)
+    except (OSError, ValueError) as error:
+        report(f"{model}'s answer could not be saved: {error}")
 
 
 def counted(number: int, noun: str) -> str:

@@ -15,6 +15,14 @@ completed, with or without criticals, and with 1 when it did not.
 - The findings file records what the review cost in total and for each model, and
   the version of the core that wrote it. A findings file in an earlier format is
   refused.
+- Each reviewer's answer is written, as the model returned it, to a folder named after
+  the `--out` file: `findings.answers/` for `findings.json`, one `.txt` file per
+  reviewer. The file is written when the answer arrives, before the core reads it, so
+  it is there when the review stops later or the run is killed. Just before it asks
+  the reviewers, a review removes the answers an earlier review left in the folder. A
+  run that asks no reviewer leaves them. Nothing reads these files, and
+  an answer that cannot be saved is reported and does not stop the review. The
+  verifier's answers are not saved.
 
 `ai-code-review gate --findings <file> [--head <commit>] [--override-commit <commit>]`
 prints PASS or FAIL with the reasons, and exits with 0 or 1.
@@ -90,6 +98,9 @@ or from `.env` at this repo's root, which git ignores. `.env.example` lists them
   the file, so a broken Vitest run on head with a passing base would make a critical.
 - The model keys are removed from a test run's environment. On a person's machine the
   run can still open this repo's `.env` by its path.
+- A review that stops reports none of the findings its reviewers returned, although
+  they were paid. The answers saved beside the findings file are not checked, and a
+  second review of the same commit pays every reviewer again.
 - The spending cap is checked before each call. Reviewers that are mid-call when it is
   reached each finish that call, so a review can end a little over its cap.
 - A change that loosens an existing check's settings, such as a lowered coverage

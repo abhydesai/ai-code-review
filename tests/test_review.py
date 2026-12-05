@@ -172,3 +172,54 @@ def test_a_test_run_a_reviewer_asked_for_that_cannot_be_made_stops_the_review(
 
     result = review_change(repo, _change(repo), SETTINGS, Spending(5.0), ask)
     assert "model-a asked for could not be made" in result.not_completed_reason
+
+
+def test_each_answer_is_saved_as_returned_also_when_the_review_does_not_complete(
+    repo: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    scope = _change(repo)
+    folder = tmp_path_factory.mktemp("out") / "findings.answers"
+    reviewers = ("lab/model-a", "model-b", "model-c")
+    models = MadeUpModels(
+        {
+            "lab/model-a": ['{"findings": []}'],
+            "model-b": [ModelError("the server was busy")],
+            "model-c": ["I found nothing."],
+        }
+    )
+    result = review_change(
+        repo,
+        scope,
+        replace(SETTINGS, reviewers=reviewers),
+        Spending(5),
+        models,
+        answers_folder=folder,
+    )
+    assert result.not_completed_reason
+    saved = {file.name: file.read_text() for file in folder.iterdir()}
+    assert saved == {
+        "lab_model-a.txt": '{"findings": []}',
+        "model-c.txt": "I found nothing.",
+    }
+
+
+def test_an_answer_that_cannot_be_saved_does_not_stop_the_review(
+    repo: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    scope = _change(repo)
+    not_a_folder = tmp_path_factory.mktemp("out") / "findings.answers"
+    not_a_folder.write_text("a file where the folder should be")
+    models = MadeUpModels({"model-a": [findings_answer(WRONG_SIGN)]})
+    lines: list[str] = []
+    result = review_change(
+        repo,
+        scope,
+        replace(SETTINGS, reviewers=("model-a",)),
+        Spending(5),
+        models,
+        lines.append,
+        answers_folder=not_a_folder,
+    )
+    assert result.not_completed_reason == ""
+    assert [candidate.title for candidate in result.candidates] == ["add subtracts"]
+    assert any("could not be saved" in line for line in lines)

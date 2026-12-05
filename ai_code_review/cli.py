@@ -59,10 +59,18 @@ def _run(given: argparse.Namespace) -> int:
             previous = found
         else:
             print(f"{given.out} is from another change and is not used.")
-    file = run_review(given.checkout, given.base, given.head, previous, report=_progress)
+    answers_folder = given.out.with_suffix(".answers")
+    file = run_review(
+        given.checkout,
+        given.base,
+        given.head,
+        previous,
+        report=_progress,
+        answers_folder=answers_folder,
+    )
     write_findings_file(file, given.out)
     print(describe_review(file))
-    print(f"\nWritten to {given.out}.")
+    print(f"\nWritten to {given.out}. The reviewers' answers are in {answers_folder}.")
     return 0 if file.completed else 1
 
 

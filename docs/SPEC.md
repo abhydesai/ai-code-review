@@ -76,7 +76,9 @@ the review completed and no critical is open. A round is a completed review of a
 commit that ends with an open critical. The gate warns at three rounds and fails at six
 until a person overrides it.
 
-A review that did not complete is its own result and is never a pass.
+A review that did not complete is its own result and is never a pass. It reports no
+new findings. `run` saves each reviewer's answer in a folder beside the findings file,
+so a person can read what the reviewers that answered returned.
 
 The commands' options, how each step decides, and the limits of the rules as built are
 in `docs/spec/core.md`.

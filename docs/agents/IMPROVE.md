@@ -33,3 +33,5 @@ Add one line per mistake at the end: the date and what went wrong.
   commit with no status, where the spec asks for a failure in every other case.
 - 2026-12-04: a decision entry stated that a pull request was merged, taken from a
   message and not checked; the pull request was still open.
+- 2026-12-04: the write of a file that nothing reads sat inside the `try` that turns an
+  error into a stopped review, so a full disk would have stopped a paid review.

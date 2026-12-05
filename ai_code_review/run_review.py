@@ -38,10 +38,12 @@ def run_review(
     previous: FindingsFile | None = None,
     ask: Ask = ask_model,
     report: Report = report_nothing,
+    answers_folder: Path | None = None,
 ) -> FindingsFile:
     """Review the change from base to head; `previous` is the last review's file.
 
     `report` is given a line as each step ends, for a person watching the review.
+    Each reviewer's answer is saved in `answers_folder`.
     """
     base_commit, head_commit = commit_id(checkout, base), commit_id(checkout, head)
     if not base_commit or not head_commit:
@@ -80,7 +82,15 @@ def run_review(
             report(f"{earlier} checked again, {still_open} still open")
     if not reason:
         reason, new = _review(
-            checkout, scope, settings, weakened, previous, spending, ask, report
+            checkout,
+            scope,
+            settings,
+            weakened,
+            previous,
+            spending,
+            ask,
+            report,
+            answers_folder,
         )
     carried_ids = {finding.id for finding in carried}
     findings = (*carried, *(f for f in new if f.id not in carried_ids))
@@ -113,13 +123,16 @@ def _review(
     spending: Spending,
     ask: Ask,
     report: Report,
+    answers_folder: Path | None,
 ) -> tuple[str, tuple[Finding, ...]]:
     """Return why the review did not complete, or nothing and its new findings."""
     if spending.cap_usd <= 0:
         return "the pull request's spending cap was reached", ()
     if not scope.diff.strip():
         return "", ()
-    result = review_change(checkout, scope, settings, spending, ask, report)
+    result = review_change(
+        checkout, scope, settings, spending, ask, report, answers_folder
+    )
     if result.not_completed_reason:
         return result.not_completed_reason, ()
     candidates = fold_candidates(result.candidates)

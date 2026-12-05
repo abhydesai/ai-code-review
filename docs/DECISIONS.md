@@ -397,3 +397,16 @@ built.
 - Rejected or not built: counting removed and added tests across the whole change;
   removing the report as well, which would leave a deleted test unmentioned, since
   the reviewers are told to leave deleted tests to the program.
+
+### 2026-12-04: a stopped review returns no findings, and each reviewer's answer is saved to disk
+
+- Why: the owner asked that a review stopped after some reviewers have answered does
+  not lose what they found. `run` writes each reviewer's answer, as returned, to a
+  folder beside the findings file when the answer arrives. A person can read it after
+  any stop, a killed run included. Nothing reads the files back, so the findings
+  file, the gate and the next review are unchanged.
+- Rejected or not built: reporting the kept findings of a stopped review as
+  suggestions with a note. It saves no money unless the next review reuses the
+  answers, it reports findings nobody checked, and it changes three modules of the
+  core. Also not built: reusing a stopped review's answers in the next review of the
+  same commit, saving the verifier's answers, and uploading the folder on GitHub.
