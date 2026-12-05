@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 590" width="1080" height="590"
+     role="img" aria-labelledby="title desc">
+  <title id="title">How ai-code-review reviews a pull request on GitHub</title>
+  <desc id="desc">A pull request that is opened or given a new commit starts the review
+    job. The review job holds the model keys and can only read the repo. It fetches the
+    pull request's commits and the last findings file, installs the test dependencies,
+    sends the diff to the models, runs each test file in a container with no network and
+    no model keys, and keeps the findings file as an artifact. The gate job reads that
+    file, can write to the pull request and holds no model keys. It posts one review
+    with the findings, as comments on their lines, and sets the status AI code review. The review of the next commit reads
+    the same findings file.</desc>
+  <style>
+    .background { fill: #ffffff; stroke: #d0d7de; }
+    .project { fill: #f6f8fa; stroke: #8c959f; }
+    .command { fill: #ddf4ff; stroke: #0969da; }
+    .models { fill: #fff8c5; stroke: #9a6700; }
+    .plain { fill: #ffffff; stroke: #8c959f; }
+    .box { stroke-width: 1.5; }
+    .arrow { stroke: #59636e; stroke-width: 1.5; fill: none; }
+    .later { stroke-dasharray: 6 4; }
+    .arrowhead { fill: #59636e; }
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+           fill: #1f2328; }
+    .name { font-size: 14px; font-weight: 600; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .detail { font-size: 12.5px; fill: #59636e; }
+    .step { font-size: 12.5px; }
+    .label { font-size: 12px; fill: #59636e; }
+    @media (prefers-color-scheme: dark) {
+      .background { fill: #0d1117; stroke: #3d444d; }
+      .project { fill: #161b22; stroke: #656c76; }
+      .command { fill: #121d2f; stroke: #4493f8; }
+      .models { fill: #272115; stroke: #d29922; }
+      .plain { fill: #0d1117; stroke: #656c76; }
+      .arrow { stroke: #9198a1; }
+      .arrowhead { fill: #9198a1; }
+      text { fill: #f0f6fc; }
+      .detail, .label { fill: #9198a1; }
+    }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8"
+            orient="auto-start-reverse">
+      <path class="arrowhead" d="M0 0 L10 5 L0 10 Z"/>
+    </marker>
+  </defs>
+
+  <rect class="background" x="0.5" y="0.5" width="1079" height="589" rx="10"/>
+
+  <!-- The pull request and the test containers -->
+  <rect class="box project" x="30" y="60" width="210" height="70" rx="8"/>
+  <text class="name" x="135" y="91" text-anchor="middle">A pull request</text>
+  <text class="detail" x="135" y="111" text-anchor="middle">into the default branch</text>
+
+  <rect class="box project" x="30" y="245" width="210" height="70" rx="8"/>
+  <text class="name" x="135" y="276" text-anchor="middle">Test containers</text>
+  <text class="detail" x="135" y="296" text-anchor="middle">no network, no model keys</text>
+
+  <!-- The review job -->
+  <rect class="box command" x="400" y="40" width="280" height="330" rx="8"/>
+  <text class="name" x="540" y="72" text-anchor="middle">Review job</text>
+  <text class="detail" x="540" y="92" text-anchor="middle">holds the model keys, can only read</text>
+  <text class="step" x="426" y="150">1. Fetches the pull request's commits</text>
+  <text class="step" x="426" y="174">2. Fetches the last findings file</text>
+  <text class="step" x="426" y="198">3. Installs the test dependencies</text>
+  <text class="step" x="426" y="222">4. Runs <tspan class="code">ai-code-review run</tspan></text>
+  <text class="step" x="426" y="246">5. Keeps the findings file</text>
+
+  <!-- The models -->
+  <rect class="box models" x="840" y="60" width="210" height="70" rx="8"/>
+  <text class="name" x="945" y="91" text-anchor="middle">The models</text>
+  <text class="detail" x="945" y="111" text-anchor="middle">the reviewers and the verifier</text>
+
+  <!-- The result on the pull request, the gate job and the findings file -->
+  <rect class="box project" x="30" y="422" width="210" height="106" rx="8"/>
+  <text class="name" x="135" y="450" text-anchor="middle">On the pull request</text>
+  <text class="detail" x="135" y="471" text-anchor="middle">one review with the findings,</text>
+  <text class="detail" x="135" y="489" text-anchor="middle">as comments on their lines,</text>
+  <text class="detail" x="135" y="507" text-anchor="middle">and the status AI code review</text>
+
+  <rect class="box command" x="290" y="440" width="220" height="70" rx="8"/>
+  <text class="name" x="400" y="471" text-anchor="middle">Gate job</text>
+  <text class="detail" x="400" y="491" text-anchor="middle">can write, holds no model keys</text>
+
+  <rect class="box plain" x="570" y="440" width="230" height="70" rx="8"/>
+  <text class="name" x="685" y="471" text-anchor="middle">The findings file</text>
+  <text class="detail" x="685" y="491" text-anchor="middle">an artifact of the workflow run</text>
+
+  <!-- Pull request to review job -->
+  <path class="arrow" d="M240 95 H400" marker-end="url(#tip)"/>
+  <text class="label" x="320" y="86" text-anchor="middle">opened, or a new commit</text>
+
+  <!-- Review job and the test containers -->
+  <path class="arrow" d="M400 270 H240" marker-end="url(#tip)"/>
+  <text class="label" x="320" y="261" text-anchor="middle">runs each test file</text>
+  <path class="arrow" d="M240 290 H400" marker-end="url(#tip)"/>
+  <text class="label" x="320" y="307" text-anchor="middle">passed or failed</text>
+
+  <!-- Review job and the models -->
+  <path class="arrow" d="M680 85 H840" marker-end="url(#tip)"/>
+  <text class="label" x="760" y="76" text-anchor="middle">the diff</text>
+  <path class="arrow" d="M840 105 H680" marker-end="url(#tip)"/>
+  <text class="label" x="760" y="122" text-anchor="middle">findings and test files</text>
+
+  <!-- Review job and the findings file -->
+  <path class="arrow" d="M610 370 V440" marker-end="url(#tip)"/>
+  <text class="label" x="600" y="409" text-anchor="end">keeps</text>
+  <path class="arrow later" d="M655 440 V370" marker-end="url(#tip)"/>
+  <text class="label" x="667" y="402">read by the review</text>
+  <text class="label" x="667" y="418">of the next commit</text>
+
+  <!-- Findings file to gate job to the pull request -->
+  <path class="arrow" d="M570 475 H510" marker-end="url(#tip)"/>
+  <path class="arrow" d="M290 475 H240" marker-end="url(#tip)"/>
+
+  <!-- Legend -->
+  <rect class="box command" x="30" y="548" width="16" height="16" rx="3"/>
+  <text class="label" x="54" y="561">jobs of the workflow</text>
+  <rect class="box project" x="220" y="548" width="16" height="16" rx="3"/>
+  <text class="label" x="244" y="561">the project and its pull request</text>
+  <rect class="box models" x="470" y="548" width="16" height="16" rx="3"/>
+  <text class="label" x="494" y="561">model APIs</text>
+</svg>

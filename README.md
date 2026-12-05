@@ -109,6 +109,12 @@ review needs one of them set up.
    Changing a pull request's base to the default branch starts no review. Its next
    commit does, and so does closing and reopening it.
 
+![A pull request starts the review job, which holds the model keys and can only read. It
+asks the models, runs each test file in a container with no network and no model keys,
+and keeps the findings file as an artifact. The gate job reads that file, holds no model
+keys, posts the findings as comments in one review on the pull request, and sets the
+status AI code review.](docs/images/how-a-review-runs-on-github.svg)
+
 **What is posted.** One review that only comments. It never approves and never asks for
 changes. It says PASS or FAIL with the reasons, the round, each earlier critical as open
 or settled, and what the review cost. A finding on a line the diff shows is a comment on

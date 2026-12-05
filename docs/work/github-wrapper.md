@@ -236,9 +236,9 @@ review job looks it up through GitHub's API by the artifact's name.
 - [x] A README section, "Run it on every pull request": copy the thin workflow, add the
       two keys as Actions secrets, open a pull request. It says the check can be made
       required only on a public repo or with GitHub Pro.
-- [ ] A second diagram, an SVG in `docs/images/`, for the path on GitHub: the pull
+- [x] A second diagram, an SVG in `docs/images/`, for the path on GitHub: the pull
       request, the review job, the test containers, the findings artifact and the gate
-      job.
+      job. It is `how-a-review-runs-on-github.svg`, shown in the README.
 - [ ] Add the thin workflow to the other repos that will use it.
 - [ ] Move what lasts into `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/DECISIONS.md`
       and `CHANGELOG.md`, and delete this file.
