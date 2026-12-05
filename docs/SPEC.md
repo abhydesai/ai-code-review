@@ -37,8 +37,8 @@ not exist yet:
 
 - The GitHub wrapper in use by another repo. It is built in `github_wrapper/` and
   `.github/workflows/`, and it reviews this repo's pull requests, with test runs in
-  containers. Not tried yet: a call from another repo, which needs this repo to be
-  public, the manual start, and Vitest in a container.
+  containers. Not tried yet: a call from another repo, the manual start, and Vitest in a
+  container.
 - `ai-code-review stats`.
 - The lookup for a claim that a package version or a URL does not exist. Every such
   claim is dropped.

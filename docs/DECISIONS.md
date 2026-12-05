@@ -338,3 +338,11 @@ built.
 - Rejected or not built: a rule for email addresses, which are common in a repo for
   ordinary reasons. It belongs with a wider check for personal data, to be designed
   separately. A list of private names is also not built.
+
+### 2026-12-04: a manual start does not skip a draft or a pull request from a fork
+
+- Why: only a person with write access to the repo can start the workflow by hand, and
+  they give the pull request's number and its head commit, so they have chosen that
+  pull request.
+- Rejected or not built: the skips that apply to a pull request event, applied to a
+  manual start too.

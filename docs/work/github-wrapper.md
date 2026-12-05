@@ -124,7 +124,6 @@ As built, in `.github/workflows/`:
 - The findings artifact is `ai-code-review-findings-pr-<number>`, one for each run.
 - The gate job does not run when the review job could not read the request, because
   it then has no commit to set a status on.
-- Until this repo is public, a workflow in another repo cannot check the tool out.
 
 ### The gate job
 
@@ -230,13 +229,14 @@ review job looks it up through GitHub's API by the artifact's name.
 - [ ] The reusable workflow and the thin workflow that calls it. Written, as
       `.github/workflows/ai-code-review.yaml` and `review-pull-requests.yaml`, and
       not run yet. They can only be tried from `main`, on a pull request.
-- [ ] Make this repo public, after a look through its git history.
+- [x] Make this repo public, after a look through its git history. Public since
+      2026-12-04.
 - [ ] Try it on a pull request in this repo, then in another repo. Tried here on
       pull request 5, with the results below; the try in another repo is left.
 - [x] A README section, "Run it on every pull request": copy the thin workflow, add the
       two keys as Actions secrets, open a pull request. It says the check can be made
-      required only on a public repo or with GitHub Pro. Its first line, that another
-      repo can use this once this repo is public, comes out when the repo is public.
+      required only on a public repo or with GitHub Pro. Its first line, that this has
+      not been tried from another repo, comes out after that try.
 - [ ] A second diagram, an SVG in `docs/images/`, for the path on GitHub: the pull
       request, the review job, the test containers, the findings artifact and the gate
       job.

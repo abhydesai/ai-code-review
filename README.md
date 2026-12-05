@@ -97,7 +97,7 @@ review needs one of them set up.
 
 ## Run it on every pull request
 
-Another repo can use this once this repo is public.
+This has not been tried from another repo yet.
 
 1. Copy `.github/workflows/review-pull-requests.yaml` from this repo into the same folder
    of your project, unchanged, on the default branch.
