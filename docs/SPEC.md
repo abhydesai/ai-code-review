@@ -59,7 +59,9 @@ findings file. It works in this order:
    the work's file from `docs/work/` as it last existed, because that file is deleted
    before a merge.
 2. Weakened checks. Without a model, it flags edits that weaken the project's checks:
-   changed lint or coverage settings, added skips, deleted tests.
+   added skips and deleted tests. It also reports a change to the settings of a lint,
+   coverage or test tool, as a suggestion: it sees that a setting changed and cannot
+   tell a looser check from a stricter one.
 3. Review. Each reviewer model reads the whole diff, with read-only access to the repo's
    files, and returns candidate findings. The reviewers run at the same time and do not
    see each other's findings. The review completes only when every reviewer has

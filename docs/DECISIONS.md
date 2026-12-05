@@ -346,3 +346,32 @@ built.
   pull request.
 - Rejected or not built: the skips that apply to a pull request event, applied to a
   manual start too.
+
+### 2026-12-04: a changed check setting is reported as a suggestion and does not fail the gate
+
+- Why: the comparison sees only that a lint, coverage or test setting changed, and
+  cannot tell a looser check from a stricter one. Every recorded case weakened nothing:
+  the `--cov=github_wrapper` line in this repo, which was merged with the gate at
+  FAIL, and settings for a pytest plugin in another project. A default that most
+  projects would have to turn off is the wrong default. This replaces the part of "a finding
+  fails the check only with a reproduction the core ran, or a weakened check" that
+  counted a changed setting as a weakened check, and the entry "the coverage setting
+  for `github_wrapper/` is kept, with its critical open" no longer describes what a
+  review does. An added skip and a deleted test still fail the gate.
+- Rejected or not built: a person accepting one named weakened-check finding through
+  the manual start, which needs a new input and a stored acceptance; flagging only a
+  changed or removed key, because an added key can loosen a check and a changed one
+  can tighten it; a setting that makes a changed setting block again, until a project
+  asks for one.
+
+### 2026-12-04: the rule for deleted tests stays as it is
+
+- Why: it has blocked one change that weakened nothing, the deletion of a placeholder
+  test in the change that added a project's first real tests. That comes up at most
+  once in a repo. Removing a test reduces what is checked unless something replaces
+  it, so the rule keeps failing the gate.
+- Rejected or not built: counting removed and added tests across the whole change, so
+  that a deleted test file passes when the change adds as many tests elsewhere. Today
+  replacing tests inside one file passes and the same replacement across two files
+  does not. Also not built: advice to edit a test's file instead of deleting it,
+  which would only be a way around the rule.

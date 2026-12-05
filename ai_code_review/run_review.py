@@ -63,7 +63,9 @@ def run_review(
     carried: tuple[Finding, ...] = ()
     reason, new = "", ()
     if previous:
-        now = {finding_id(check.path, check.anchor) for check in weakened}
+        # A changed setting no longer blocks, so a critical an earlier version raised
+        # for one is settled here.
+        now = {finding_id(c.path, c.anchor) for c in weakened if c.blocks}
         try:
             carried = carry_earlier_criticals(
                 checkout, previous, head_commit, now, settings

@@ -38,6 +38,7 @@ def test_a_lowered_coverage_threshold_in_pyproject_is_flagged(repo: Path) -> Non
     lowered = PYPROJECT.replace("fail-under=80", "fail-under=40")
     (found,) = _weakened(repo, {"pyproject.toml": PYPROJECT}, {"pyproject.toml": lowered})
     assert (found.path, found.anchor) == ("pyproject.toml", "tool.pytest")
+    assert not found.blocks
 
 
 def test_a_pyproject_change_outside_lint_and_coverage_is_not_flagged(repo: Path) -> None:
@@ -154,6 +155,7 @@ def test_any_change_to_a_lint_or_coverage_settings_file_is_flagged(
     (found,) = _weakened(repo, {name: "strict\n"}, {name: "loose\n"})
     assert found.path == name
     assert "settings file" in found.what
+    assert not found.blocks
 
 
 @pytest.mark.parametrize(
@@ -190,6 +192,7 @@ def test_a_deleted_test_file_is_flagged(repo: Path) -> None:
         repo, {"tests/test_app.py": TESTS, "app.py": "a\n"}, {"tests/test_app.py": None}
     )
     assert "deletes the test file" in found.what
+    assert found.blocks
 
 
 def test_a_test_removed_from_a_file_is_flagged_by_name(repo: Path) -> None:

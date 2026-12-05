@@ -66,16 +66,25 @@ def verify_candidates(
 
 
 def _from_weakened_check(check: WeakenedCheck, settings: Settings) -> Finding:
-    """Make a weakened check a critical, unless the project turned that evidence off."""
-    counts = "weakened_check" in settings.critical_evidence
+    """Make a weakened check a critical, unless the project turned that evidence off.
+
+    A changed setting is a suggestion, because the core cannot tell which way it went.
+    """
+    counts = check.blocks and "weakened_check" in settings.critical_evidence
+    body = "Found by comparing the change with the base, without a model."
+    if check.blocks:
+        title = f"The change weakens a check: it {check.what}"
+    else:
+        title = f"The change alters a check's settings: it {check.what}"
+        body += " The program does not judge whether this loosens the check."
     return Finding(
         id=finding_id(check.path, check.anchor),
         kind="critical" if counts else "suggestion",
         path=check.path,
         line=check.line,
         anchor=check.anchor,
-        title=f"The change weakens a check: it {check.what}",
-        body="Found by comparing the change with the base, without a model.",
+        title=title,
+        body=body,
         raised_by=(THE_CORE,),
         evidence="weakened_check" if counts else "",
     )

@@ -15,8 +15,8 @@ or FAIL.](docs/images/how-a-review-runs.svg)
 
 1. The program computes the diff between two commits. It reads the project's standards,
    spec and decisions from the base commit, so a change cannot relax its own review.
-2. Without a model, it flags edits that weaken the project's checks: changed lint or
-   coverage settings, added skips, deleted tests.
+2. Without a model, it flags edits that weaken the project's checks: added skips and
+   deleted tests. It also reports a change to a check's settings, as a suggestion.
 3. Each reviewer model reads the whole diff and returns candidate findings. The reviewers
    run at the same time and do not see each other's answers. They can read the repo's
    committed files and run a test file they write. They have no shell and no web access.
@@ -28,7 +28,7 @@ A finding ends as one of three kinds:
 
 | Kind | When | Blocks |
 |---|---|---|
-| `critical` | The test fails on the head commit and passes on the base, or the change weakens a check | Yes |
+| `critical` | The test fails on the head commit and passes on the base, or the change adds a skip or deletes a test | Yes |
 | `pre_existing` | The test fails on both commits | No |
 | `suggestion` | Everything else, including a critical that no test confirmed | No |
 
@@ -45,7 +45,8 @@ tool is code in your own repo, so the review is yours to set and to change:
 - **The rules.** The reviewers read your project's standards, spec and decisions, and
   judge the change against them.
 - **What blocks a merge.** Only a test the program ran, failing on the change and
-  passing before it, or a weakened check. A model's opinion alone never does.
+  passing before it, or an added skip or a deleted test. A model's opinion alone
+  never does.
 - **The cost.** You set a spending cap for each review and for each pull request.
 - **The code.** The prompts and the steps are in this repo under the MIT license. You
   can read why a finding was raised and change how the review works.

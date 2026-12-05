@@ -3,6 +3,15 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.4.5
+
+- A change to the settings of a lint, coverage or test tool is now reported as a
+  suggestion and no longer fails the gate. Before, any such change was a critical that
+  only undoing the change could settle, also when it made the check stricter. An added
+  skip and a deleted test still fail the gate.
+- A critical that an earlier version raised for a changed setting is settled by the
+  next review of the same pull request.
+
 ## 2026.12.4.4
 
 - The environment variable `AI_CODE_REVIEW_TEST_LAUNCHER` can name an executable that

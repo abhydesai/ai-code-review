@@ -235,6 +235,41 @@ def test_a_weakened_check_fails_the_gate_until_the_change_no_longer_weakens_it(
     assert _passes(repo, third)
 
 
+PYTEST_SETTINGS = '[tool.pytest.ini_options]\naddopts = "--cov-fail-under=80"\n'
+
+
+def test_a_changed_check_setting_is_reported_and_does_not_fail_the_gate(
+    repo: Path,
+) -> None:
+    _base(repo)
+    base = commit_files(repo, {"pyproject.toml": PYTEST_SETTINGS})
+    changed = PYTEST_SETTINGS + 'asyncio_mode = "auto"\n'
+    head = commit_files(repo, {"pyproject.toml": changed})
+    models = MadeUpModels({"model-a": [findings_answer()]})
+    file = run_review(repo, base, head, ask=models)
+    (finding,) = file.findings
+    assert (finding.kind, finding.path) == ("suggestion", "pyproject.toml")
+    assert _passes(repo, file)
+
+
+def test_a_critical_an_earlier_version_raised_for_a_changed_setting_is_settled(
+    repo: Path,
+) -> None:
+    _base(repo)
+    base = commit_files(repo, {"pyproject.toml": PYTEST_SETTINGS})
+    changed = PYTEST_SETTINGS + 'asyncio_mode = "auto"\n'
+    head = commit_files(repo, {"pyproject.toml": changed})
+    models = MadeUpModels({"model-a": [findings_answer()] * 2})
+    first = run_review(repo, base, head, ask=models)
+    (suggestion,) = first.findings
+    as_before = replace(suggestion, kind="critical", evidence="weakened_check")
+    earlier = replace(first, findings=(as_before,), rounds=1)
+    still = commit_files(repo, {"notes.md": "The setting is still changed.\n"})
+    second = run_review(repo, base, still, previous=earlier, ask=models)
+    assert [f.settled_at for f in second.findings] == [still]
+    assert _passes(repo, second)
+
+
 def test_a_change_with_no_diff_completes_without_a_model_call(repo: Path) -> None:
     base = _base(repo)
     models = MadeUpModels({})

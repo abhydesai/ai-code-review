@@ -1,4 +1,4 @@
-"""Flags, without a model, edits that weaken a project's checks."""
+"""Flags, without a model, weakened checks and changed check settings."""
 
 import json
 import re
@@ -53,18 +53,23 @@ _JAVASCRIPT_TEST = re.compile(r"""^\s*(?:it|test)(?:\.\w+)*\(\s*(['"`])(.+?)\1""
 
 @dataclass(frozen=True)
 class WeakenedCheck:
-    """One edit that weakens a check: where it is and what it does."""
+    """One edit that weakens a check: where it is and what it does.
+
+    A changed setting does not block: the comparison sees that a setting changed, and
+    cannot tell a looser check from a stricter one.
+    """
 
     path: str
     line: int
     anchor: str
     what: str
+    blocks: bool = True
 
 
 def find_weakened_checks(
     checkout: Path, merge_base: str, head_commit: str, changes: Sequence[FileChange]
 ) -> tuple[WeakenedCheck, ...]:
-    """Return changed lint or coverage settings, added skips and deleted tests."""
+    """Return changed check settings, added skips and deleted tests."""
     found = []
     for change in changes:
         found += _changed_settings(checkout, merge_base, head_commit, change)
@@ -95,7 +100,7 @@ def _changed_settings(
             what = f"adds the settings file {change.path} over settings the base has"
         else:
             return []
-        return [WeakenedCheck(change.path, 0, path.name, what)]
+        return [WeakenedCheck(change.path, 0, path.name, what, blocks=False)]
     if path.name not in SETTINGS_TABLES:
         return []
     before = _tables(checkout, f"{merge_base}:{change.old_path}", path.name)
@@ -108,7 +113,7 @@ def _changed_settings(
         if before.get(table) is None and not base_has_settings(of_tool):
             continue
         what = f"changes the settings under {table}"
-        found.append(WeakenedCheck(change.path, 0, table, what))
+        found.append(WeakenedCheck(change.path, 0, table, what, blocks=False))
     return found
 
 

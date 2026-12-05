@@ -27,9 +27,12 @@ prints PASS or FAIL with the reasons, and exits with 0 or 1.
 
 - Scope. The diff starts at the commit where the change left the base branch. Settings
   and the project's rules are read from the base commit given to `run`.
-- Weakened checks. Any change to a lint or coverage settings file is flagged, and so is
-  a change under the lint, coverage or test tables of `pyproject.toml` and the scripts
-  of `package.json`. Settings added where the base had none for that tool are not
+- Weakened checks. An added skip and a deleted test are criticals. Any change to a lint
+  or coverage settings file is reported as a suggestion, and so is a change under the
+  lint, coverage or test tables of `pyproject.toml` and the scripts of `package.json`.
+  The comparison does not look at which setting changed or in which direction, so a
+  changed setting never fails the gate. Settings added where the base had none for
+  that tool are not
   flagged: a new settings file, or a table the base's file did not have, when the base
   holds no settings for the same tool in that folder or a folder above it. A new
   `pytest.ini` beside a `pyproject.toml` with pytest settings is flagged, because it
@@ -87,8 +90,11 @@ or from `.env` at this repo's root, which git ignores. `.env.example` lists them
   run can still open this repo's `.env` by its path.
 - The spending cap is checked before each call. Reviewers that are mid-call when it is
   reached each finish that call, so a review can end a little over its cap.
-- A change to an existing lint or coverage settings file is a critical, and only
-  undoing the change settles it.
+- A change that loosens an existing check's settings, such as a lowered coverage
+  floor, does not fail the gate. It is reported as a suggestion that says which
+  settings changed, and a person has to read it.
+- A critical that a version before 2026.12.4.5 raised for a changed setting is settled
+  by the next review of that pull request.
 - Settings added where the base had none for that tool are not flagged, whatever they
   hold. A project that ran a tool on its defaults can loosen it with a first settings
   file, and only a reviewer model would report that. The reviewer's prompt asks for it.

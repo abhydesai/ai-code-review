@@ -188,6 +188,19 @@ def test_a_weakened_check_is_a_critical_without_any_model_call(
     assert models.asked == []
 
 
+def test_a_changed_setting_is_a_suggestion_that_says_the_core_did_not_judge_it(
+    scope: Scope, tmp_path: Path
+) -> None:
+    check = WeakenedCheck(
+        "pyproject.toml", 0, "tool.pytest", "changes the settings", blocks=False
+    )
+    findings, models, _ = _verify(scope, tmp_path, candidates=(), weakened=(check,))
+    (finding,) = findings
+    assert (finding.kind, finding.evidence) == ("suggestion", "")
+    assert "alters a check's settings" in finding.title
+    assert models.asked == []
+
+
 def test_evidence_a_project_turned_off_makes_no_critical(
     scope: Scope, tmp_path: Path
 ) -> None:
