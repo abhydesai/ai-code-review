@@ -108,6 +108,7 @@ def test_a_review_only_comments_and_its_comments_are_on_the_head_side() -> None:
         "comments": [{"path": "a.py", "line": 4, "side": "RIGHT", "body": "look"}],
     }
     assert urlopen.requests[-1].get_header("Authorization") == "Bearer a-token"
+    assert urlopen.requests[-1].get_header("Content-type") == "application/json"
 
 
 def test_a_review_github_cannot_process_is_refused_and_another_failure_is_an_error() -> (

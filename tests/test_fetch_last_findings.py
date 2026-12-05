@@ -36,6 +36,14 @@ def test_an_artifact_of_another_workflow_is_passed_over() -> None:
     assert fetch_last_findings(only_theirs, 12, THIS_RUN) is None
 
 
+def test_an_artifact_of_another_pull_request_is_passed_over() -> None:
+    github = _github()
+    github.keep_artifact(1, THIS_WORKFLOW, "2026-12-04T10:00:00Z", {"f.json": "ours"})
+    newer = {"f.json": "of pull request 13"}
+    github.keep_artifact(2, THIS_WORKFLOW, "2026-12-04T12:00:00Z", newer, pull_request=13)
+    assert fetch_last_findings(github, 12, THIS_RUN) == b"ours"
+
+
 def test_an_artifact_that_does_not_hold_one_file_is_an_error() -> None:
     github = _github()
     files = {"f.json": "one", "g.json": "two"}

@@ -229,6 +229,9 @@ class GitHubOverHttp:
                 "User-Agent": "ai-code-review",
             },
         )
+        if body is not None:
+            # Without it, `urllib` labels the content as form data.
+            request.add_header("Content-Type", "application/json")
         try:
             with self._open_url(request, timeout=60) as answer:
                 return answer.read()

@@ -5,6 +5,7 @@ import zipfile
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from github_wrapper.fetch_last_findings import findings_artifact_name
 from github_wrapper.github_api import Artifact, GitHubError, LineComment, Refused
 
 
@@ -38,6 +39,7 @@ class MadeUpGitHub:
     artifacts: list[Artifact] = field(default_factory=list)
     workflows: dict[int, int] = field(default_factory=dict)
     zips: dict[int, bytes] = field(default_factory=dict)
+    artifact_names: dict[int, str] = field(default_factory=dict)
 
     def pull_request_head(self, number: int) -> str:
         return self.head
@@ -69,7 +71,7 @@ class MadeUpGitHub:
         return self.files.get((path, commit))
 
     def artifacts_named(self, name: str) -> list[Artifact]:
-        return self.artifacts
+        return [a for a in self.artifacts if self.artifact_names[a.id] == name]
 
     def workflow_of_run(self, run_id: int) -> int:
         return self.workflows[run_id]
@@ -78,9 +80,15 @@ class MadeUpGitHub:
         return self.zips[artifact_id]
 
     def keep_artifact(
-        self, artifact_id: int, workflow: int, created_at: str, files: dict[str, str]
+        self,
+        artifact_id: int,
+        workflow: int,
+        created_at: str,
+        files: dict[str, str],
+        pull_request: int = 12,
     ) -> None:
-        """Keep an artifact with these files, written by a run of the workflow."""
+        """Keep a findings artifact of the pull request, from a run of the workflow."""
+        self.artifact_names[artifact_id] = findings_artifact_name(pull_request)
         run_id = 1000 + artifact_id
         self.workflows[run_id] = workflow
         self.artifacts.append(Artifact(artifact_id, run_id, created_at))
