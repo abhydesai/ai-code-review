@@ -1,1 +1,1 @@
-"""Runs the core on GitHub: test runs in containers, and the posting of its result."""
+"""Runs the core on GitHub: test containers, the last findings file and the posting."""
