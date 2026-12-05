@@ -386,3 +386,14 @@ built.
   starts a review, and so does closing and reopening the pull request.
 - Rejected or not built: adding `edited` to the events of the thin workflow, with a
   condition that lets only a change of the base through.
+
+### 2026-12-04: a deleted test is reported as a suggestion and does not fail the gate
+
+- Why: the rule blocked a second project on a deleted test file, after the placeholder
+  test of the first, and the owner expects it to keep doing so. The count sees that
+  tests went and cannot tell a test that was replaced from one that was dropped. This
+  replaces "the rule for deleted tests stays as it is" of the same day. Of the checks
+  made without a model, only an added skip still fails the gate.
+- Rejected or not built: counting removed and added tests across the whole change;
+  removing the report as well, which would leave a deleted test unmentioned, since
+  the reviewers are told to leave deleted tests to the program.

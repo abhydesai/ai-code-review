@@ -27,7 +27,9 @@ prints PASS or FAIL with the reasons, and exits with 0 or 1.
 
 - Scope. The diff starts at the commit where the change left the base branch. Settings
   and the project's rules are read from the base commit given to `run`.
-- Weakened checks. An added skip and a deleted test are criticals. Any change to a lint
+- Weakened checks. An added skip is a critical. A deleted test file, a test file
+  renamed so that it is no longer run, and a test file that loses more tests than it
+  gains are reported as suggestions. Any change to a lint
   or coverage settings file is reported as a suggestion, and so is a change under the
   lint, coverage or test tables of `pyproject.toml` and the scripts of `package.json`.
   The comparison does not look at which setting changed or in which direction, so a
@@ -93,8 +95,11 @@ or from `.env` at this repo's root, which git ignores. `.env.example` lists them
 - A change that loosens an existing check's settings, such as a lowered coverage
   floor, does not fail the gate. It is reported as a suggestion that says which
   settings changed, and a person has to read it.
-- A critical that a version before 2026.12.4.5 raised for a changed setting is settled
-  by the next review of that pull request.
+- A change that deletes tests does not fail the gate. It is reported as a suggestion
+  that names the file or the tests, and a person has to read it.
+- A critical that an earlier version raised for a changed setting or a deleted test is
+  settled by the next review of that pull request, and that review does not post the
+  new suggestion in its place.
 - Settings added where the base had none for that tool are not flagged, whatever they
   hold. A project that ran a tool on its defaults can loosen it with a first settings
   file, and only a reviewer model would report that. The reviewer's prompt asks for it.

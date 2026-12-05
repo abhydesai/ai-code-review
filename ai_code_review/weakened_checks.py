@@ -53,10 +53,11 @@ _JAVASCRIPT_TEST = re.compile(r"""^\s*(?:it|test)(?:\.\w+)*\(\s*(['"`])(.+?)\1""
 
 @dataclass(frozen=True)
 class WeakenedCheck:
-    """One edit that weakens a check: where it is and what it does.
+    """One edit that weakens a check or may weaken one: where it is and what it does.
 
-    A changed setting does not block: the comparison sees that a setting changed, and
-    cannot tell a looser check from a stricter one.
+    Only an added skip blocks. A changed setting does not: the comparison cannot tell
+    a looser check from a stricter one. A removed test does not: the count cannot tell
+    a test that was replaced from one that was dropped.
     """
 
     path: str
@@ -210,14 +211,17 @@ def _deleted_tests(changes: Sequence[FileChange]) -> list[WeakenedCheck]:
         new = {n for n, _ in _tests(change.path, change.added)} - removed_anywhere
         if change.status == "renamed" and not _is_test_file(change.path):
             what = f"renames the test file {change.old_path} so it is no longer run"
-            found.append(WeakenedCheck(change.path, 0, change.old_path, what))
+            found.append(
+                WeakenedCheck(change.path, 0, change.old_path, what, blocks=False)
+            )
         elif change.status == "deleted" and (gone or not removed):
             what = f"deletes the test file {change.path}"
-            found.append(WeakenedCheck(change.path, 0, change.path, what))
+            found.append(WeakenedCheck(change.path, 0, change.path, what, blocks=False))
         elif change.status != "deleted" and len(gone) > len(new):
             names = ", ".join(name for name, _ in gone)
             what = f"removes {len(gone)} tests and adds {len(new)}: {names}"
-            found.append(WeakenedCheck(change.path, 0, gone[0][1].strip(), what))
+            anchor = gone[0][1].strip()
+            found.append(WeakenedCheck(change.path, 0, anchor, what, blocks=False))
     return found
 
 

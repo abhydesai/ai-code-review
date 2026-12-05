@@ -174,6 +174,7 @@ def test_any_change_to_a_lint_or_coverage_settings_file_is_flagged(
 def test_an_added_skip_is_flagged_at_its_line(repo: Path, name: str, line: str) -> None:
     (found,) = _weakened(repo, {name: "first\n"}, {name: f"first\n{line}\n"})
     assert (found.path, found.line, found.anchor) == (name, 2, line)
+    assert found.blocks
 
 
 def test_a_skip_that_was_only_moved_or_reindented_is_not_flagged(repo: Path) -> None:
@@ -192,7 +193,7 @@ def test_a_deleted_test_file_is_flagged(repo: Path) -> None:
         repo, {"tests/test_app.py": TESTS, "app.py": "a\n"}, {"tests/test_app.py": None}
     )
     assert "deletes the test file" in found.what
-    assert found.blocks
+    assert not found.blocks
 
 
 def test_a_test_removed_from_a_file_is_flagged_by_name(repo: Path) -> None:
@@ -200,6 +201,7 @@ def test_a_test_removed_from_a_file_is_flagged_by_name(repo: Path) -> None:
     (found,) = _weakened(repo, {"tests/test_app.py": TESTS}, {"tests/test_app.py": kept})
     assert "test_subtracts" in found.what
     assert found.anchor == "def test_subtracts():"
+    assert not found.blocks
 
 
 def test_a_renamed_test_is_not_flagged(repo: Path) -> None:
@@ -246,3 +248,4 @@ def test_a_test_file_renamed_so_that_it_is_no_longer_run_is_flagged(repo: Path) 
     }
     (found,) = _weakened(repo, {"tests/test_app.py": TESTS}, after)
     assert "no longer run" in found.what
+    assert not found.blocks

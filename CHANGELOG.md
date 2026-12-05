@@ -3,6 +3,15 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.4.6
+
+- A deleted test file, a test file renamed so that it is no longer run, and a test
+  file that loses more tests than it gains are now reported as suggestions and no
+  longer fail the gate. Of the checks made without a model, only an added skip still
+  does.
+- A critical that an earlier version raised for a deleted test is settled by the next
+  review of the same pull request.
+
 ## 2026.12.4.5
 
 - A change to the settings of a lint, coverage or test tool is now reported as a

@@ -270,6 +270,17 @@ def test_a_critical_an_earlier_version_raised_for_a_changed_setting_is_settled(
     assert _passes(repo, second)
 
 
+def test_a_deleted_test_file_is_reported_and_does_not_fail_the_gate(repo: Path) -> None:
+    _base(repo)
+    base = commit_files(repo, {"tests/test_app.py": "def test_adds():\n    pass\n"})
+    head = commit_files(repo, {"tests/test_app.py": None})
+    models = MadeUpModels({"model-a": [findings_answer()]})
+    file = run_review(repo, base, head, ask=models)
+    (finding,) = file.findings
+    assert (finding.kind, finding.path) == ("suggestion", "tests/test_app.py")
+    assert _passes(repo, file)
+
+
 def test_a_change_with_no_diff_completes_without_a_model_call(repo: Path) -> None:
     base = _base(repo)
     models = MadeUpModels({})

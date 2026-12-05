@@ -188,7 +188,7 @@ def test_a_weakened_check_is_a_critical_without_any_model_call(
     assert models.asked == []
 
 
-def test_a_changed_setting_is_a_suggestion_that_says_the_core_did_not_judge_it(
+def test_a_check_that_does_not_block_is_a_suggestion_that_says_it_was_not_judged(
     scope: Scope, tmp_path: Path
 ) -> None:
     check = WeakenedCheck(
@@ -197,7 +197,8 @@ def test_a_changed_setting_is_a_suggestion_that_says_the_core_did_not_judge_it(
     findings, models, _ = _verify(scope, tmp_path, candidates=(), weakened=(check,))
     (finding,) = findings
     assert (finding.kind, finding.evidence) == ("suggestion", "")
-    assert "alters a check's settings" in finding.title
+    assert "touches a check" in finding.title
+    assert "does not judge" in finding.body
     assert models.asked == []
 
 
