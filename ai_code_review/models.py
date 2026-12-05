@@ -127,9 +127,16 @@ def read_model_key(name: str) -> str:
 def without_model_keys(text: str) -> str:
     """Return the text with the value of each model key replaced by the key's name."""
     for name in _KEY_NAMES.values():
-        value = _find_model_key(name)
-        if value:
-            text = text.replace(value, f"[{name}]")
+        try:
+            value = _find_model_key(name)
+        except ModelError:
+            continue
+        if not value:
+            continue
+        # An error can quote the key as Python or JSON writes it, with escapes.
+        written = {value, repr(value)[1:-1], json.dumps(value)[1:-1]}
+        for form in sorted(written, key=len, reverse=True):
+            text = text.replace(form, f"[{name}]")
     return text
 
 
@@ -139,7 +146,11 @@ def _find_model_key(name: str) -> str:
     value = os.environ.get(name, "").strip()
     keys_file = Path(__file__).resolve().parent.parent / ".env"
     if not value and keys_file.is_file():
-        for line in keys_file.read_text().splitlines():
+        try:
+            lines = keys_file.read_text().splitlines()
+        except (OSError, UnicodeDecodeError) as error:
+            raise ModelError(f".env could not be read: {type(error).__name__}") from error
+        for line in lines:
             found, _, rest = line.partition("=")
             if found.strip() == name:
                 value = rest.strip().strip("'\"")
@@ -163,12 +174,14 @@ def post_json(url: str, headers: dict[str, str], body: dict[str, Any]) -> dict[s
             with urllib.request.urlopen(request, timeout=REQUEST_SECONDS) as reply:
                 return json.loads(reply.read())
         except urllib.error.HTTPError as error:
-            said = error.read().decode("utf-8", "replace")[:300]
+            said = without_model_keys(error.read().decode("utf-8", "replace"))[:300]
             problem = f"{host} answered {error.code}: {said}"
             if error.code != 429 and error.code < 500:
                 break
         except OSError as error:
             problem = f"{host} could not be reached or read: {error}"
+        except json.JSONDecodeError as error:
+            problem = f"{host} gave a reply that is not JSON: {error}"
         except (http.client.HTTPException, ValueError) as error:
             # The text of these errors can hold a header's value, which is a key.
             problem = f"{host} could not be reached or read: {type(error).__name__}"
@@ -221,7 +234,8 @@ def _openrouter_turn(
         message = reply["choices"][0]["message"]
         calls = message.get("tool_calls") or []
     except (KeyError, IndexError, TypeError, AttributeError) as error:
-        said = json.dumps(reply.get("error", "no answer and no cost"))[:300]
+        said = json.dumps(reply.get("error", "no answer and no cost"))
+        said = without_model_keys(said)[:300]
         raise ModelError(f"{model} gave a reply the core cannot use: {said}") from error
     if isinstance(cost, bool) or not isinstance(cost, int | float):
         raise ModelError(f"OpenRouter did not report what the call to {model} cost")

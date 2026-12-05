@@ -3,6 +3,16 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.5.2
+
+- A model key written in an escaped form, as Python or JSON writes it, is also
+  replaced in the reason a review did not complete. A key in a server's reply is
+  replaced before the reply is cut to its first 300 characters.
+- A reply from a model's server that is not JSON is reported as such, with where the
+  JSON broke.
+- A `.env` file that cannot be read stops the review with an error that names the
+  file. It ended the run with a traceback before.
+
 ## 2026.12.5.1
 
 - A model key no longer appears in the reason a review did not complete. A review on

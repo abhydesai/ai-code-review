@@ -5,6 +5,7 @@ import io
 import json
 import urllib.error
 from email.message import Message
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -28,12 +29,6 @@ ECHO = Tool(
     {"type": "object", "properties": {"text": {"type": "string"}}},
     lambda arguments: f"you said {arguments.get('text')}",
 )
-
-
-@pytest.fixture(autouse=True)
-def _made_up_keys(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OPENROUTER_API_KEY", "made-up-openrouter-key")
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "made-up-anthropic-key")
 
 
 class Server:
@@ -322,3 +317,66 @@ def test_the_values_of_the_model_keys_are_replaced_in_a_text(
     assert without_model_keys(text) == (
         "sent Bearer [OPENROUTER_API_KEY] and [ANTHROPIC_API_KEY]"
     )
+
+
+def test_a_key_written_in_an_escaped_form_is_replaced_in_a_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    key = 'first-half\nsecond"half'
+    monkeypatch.setenv("OPENROUTER_API_KEY", key)
+    for written in (repr(key), repr(key.encode()), json.dumps(key)):
+        said = without_model_keys(f"Invalid header value {written}")
+        assert "first-half" not in said
+        assert "half" not in said.replace("[OPENROUTER_API_KEY]", "")
+
+
+def test_a_key_in_a_servers_reply_is_replaced_before_the_reply_is_cut(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    said = "x" * 290 + "made-up-openrouter-key"
+
+    def urlopen(request: Any, timeout: float) -> Any:
+        raise _http_error(400, said)
+
+    monkeypatch.setattr(models.urllib.request, "urlopen", urlopen)
+    with pytest.raises(ModelError) as raised:
+        post_json("https://example.test/v1", {}, {})
+    assert "made-up" not in str(raised.value)
+    reply = {"error": {"message": said}}
+    with pytest.raises(ModelError) as raised:
+        ask_model(OPENROUTER, "a/model", "s", "p", [], Spending(1), Server(reply))
+    assert "made-up" not in str(raised.value)
+
+
+def test_an_env_file_that_cannot_be_read_is_an_error_that_names_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / ".env").write_bytes(b"OPENROUTER_API_KEY=\xff\n")
+    monkeypatch.delenv("OPENROUTER_API_KEY")
+    monkeypatch.setattr(models, "__file__", str(tmp_path / "package" / "models.py"))
+    with pytest.raises(ModelError, match=r"\.env could not be read"):
+        ask_model(OPENROUTER, "a/model", "s", "p", [], Spending(1), Server())
+    assert without_model_keys("a reason") == "a reason"
+
+
+def test_a_reply_that_is_not_json_is_reported_as_such(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def urlopen(request: Any, timeout: float) -> Any:
+        return io.BytesIO(b"<html>busy</html>")
+
+    monkeypatch.setattr(models.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(models.time, "sleep", lambda seconds: None)
+    with pytest.raises(ModelError, match="example.test gave a reply that is not JSON"):
+        post_json("https://example.test/v1", {}, {})
+
+
+def test_a_key_that_is_not_in_the_environment_is_read_from_the_env_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / ".env").write_text("OTHER=x\nOPENROUTER_API_KEY='from-the-file'\n")
+    monkeypatch.delenv("OPENROUTER_API_KEY")
+    monkeypatch.setattr(models, "__file__", str(tmp_path / "package" / "models.py"))
+    server = Server(_openrouter({"role": "assistant", "content": "done"}))
+    ask_model(OPENROUTER, "a/model", "s", "p", [], Spending(1), server)
+    assert server.headers[0] == {"authorization": "Bearer from-the-file"}
