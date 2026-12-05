@@ -52,7 +52,7 @@ def decide_gate(
     if criticals:
         findings = "finding" if len(criticals) == 1 else "findings"
         reasons.append(f"{len(criticals)} open critical {findings}")
-    at_cap = file.rounds > settings.round_cap
+    at_cap = file.rounds >= settings.round_cap
     if at_cap and overridden_commit != file.head_commit:
         reasons.append(
             f"{file.rounds} rounds, and the cap is {settings.round_cap}: "
