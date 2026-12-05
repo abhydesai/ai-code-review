@@ -85,6 +85,11 @@ prints PASS or FAIL with the reasons, and exits with 0 or 1.
 
 The two keys, `OPENROUTER_API_KEY` and `ANTHROPIC_API_KEY`, come from the environment
 or from `.env` at this repo's root, which git ignores. `.env.example` lists them.
+Whitespace around a key is removed. A key that holds a character an HTTP header
+cannot carry stops the review with an error that names the variable. The reason a
+review did not complete never shows a key: an error raised while a request is built or
+sent is reported by its kind, and the keys' values are replaced by the variables' names
+before the reason is written to the findings file.
 
 ## Limits of the rules as built
 

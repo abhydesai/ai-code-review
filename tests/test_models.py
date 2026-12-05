@@ -1,5 +1,6 @@
 """Tests for calling a model with tools, against made-up server replies."""
 
+import http.client
 import io
 import json
 import urllib.error
@@ -18,6 +19,7 @@ from ai_code_review.models import (
     Tool,
     ask_model,
     post_json,
+    without_model_keys,
 )
 
 ECHO = Tool(
@@ -269,3 +271,54 @@ def test_an_anthropic_block_the_core_cannot_read_is_a_model_error() -> None:
     server = Server(_anthropic([{"type": "tool_use", "name": "echo"}], "tool_use"))
     with pytest.raises(ModelError):
         ask_model(ANTHROPIC, "claude-opus-5-5", "s", "p", [ECHO], Spending(100), server)
+
+
+def test_a_key_saved_with_a_newline_at_its_end_is_sent_without_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "made-up-openrouter-key\n")
+    server = Server(_openrouter({"role": "assistant", "content": "done"}))
+    ask_model(OPENROUTER, "a/model", "s", "p", [], Spending(1), server)
+    assert server.headers[0] == {"authorization": "Bearer made-up-openrouter-key"}
+
+
+def test_a_key_a_header_cannot_carry_is_an_error_that_names_it_and_hides_its_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "first-half\nsecond-half")
+    server = Server()
+    with pytest.raises(ModelError, match="ANTHROPIC_API_KEY") as raised:
+        ask_model(ANTHROPIC, "claude-opus-5-5", "s", "p", [], Spending(100), server)
+    assert "first-half" not in str(raised.value)
+    assert "second-half" not in str(raised.value)
+    assert server.requests == []
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ValueError("Invalid header value b'Bearer made-up-key\\n'"),
+        http.client.InvalidURL("nonnumeric port: 'made-up-key'"),
+    ],
+)
+def test_a_request_that_cannot_be_built_or_sent_is_reported_without_the_errors_text(
+    monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    def urlopen(request: Any, timeout: float) -> Any:
+        raise error
+
+    monkeypatch.setattr(models.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(models.time, "sleep", lambda seconds: None)
+    with pytest.raises(ModelError, match=type(error).__name__) as raised:
+        post_json("https://example.test/v1", {"x-api-key": "made-up-key"}, {})
+    assert "made-up-key" not in str(raised.value)
+
+
+def test_the_values_of_the_model_keys_are_replaced_in_a_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "made-up-openrouter-key\n")
+    text = "sent Bearer made-up-openrouter-key and made-up-anthropic-key"
+    assert without_model_keys(text) == (
+        "sent Bearer [OPENROUTER_API_KEY] and [ANTHROPIC_API_KEY]"
+    )

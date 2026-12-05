@@ -10,6 +10,7 @@ from ai_code_review.models import (
     ModelError,
     Spending,
     ask_model,
+    without_model_keys,
 )
 from ai_code_review.review import (
     Ask,
@@ -102,7 +103,8 @@ def run_review(
         head_commit=head_commit,
         completed=completed,
         core_version=VERSION,
-        not_completed_reason=reason,
+        # A second guard: no error text should hold a key by the time it gets here.
+        not_completed_reason=without_model_keys(reason),
         last_reviewed_commit=head_commit if completed else earlier_reviewed,
         rounds=count_rounds(previous, head_commit, completed, kept),
         cost_usd=spending.spent_usd,

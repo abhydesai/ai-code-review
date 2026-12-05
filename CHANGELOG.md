@@ -3,6 +3,22 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.5.1
+
+- A model key no longer appears in the reason a review did not complete. A review on
+  Dec 5 2026 posted an OpenRouter key in its comment on a pull request, because the
+  key's secret ended with a newline and the error that refused it quoted the key.
+  Three things changed:
+  - An error raised while a request to a model is built or sent is reported by its
+    kind, without the error's own text.
+  - Whitespace around a key is removed when the key is read, so a secret saved with a
+    newline at its end works. A key that still holds a character an HTTP header
+    cannot carry stops the review with an error that names the variable and does not
+    show its value.
+  - The values of `OPENROUTER_API_KEY` and `ANTHROPIC_API_KEY` are replaced by the
+    variables' names in the reason before it is written to the findings file, which
+    the review comment and the commit status are built from.
+
 ## 2026.12.5
 
 - The gate job no longer fails when GitHub answers the post of the review with a

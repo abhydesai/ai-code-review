@@ -116,15 +116,33 @@ def read_json_answer(text: str) -> dict[str, Any] | None:
 
 def read_model_key(name: str) -> str:
     """Return a model key from the environment, or from `.env` beside this package."""
-    value = os.environ.get(name, "")
+    value = _find_model_key(name)
+    if not value:
+        raise ModelError(f"{name} is not set in the environment or in .env")
+    if not (value.isascii() and value.isprintable()):
+        raise ModelError(f"{name} holds a character an HTTP header cannot carry")
+    return value
+
+
+def without_model_keys(text: str) -> str:
+    """Return the text with the value of each model key replaced by the key's name."""
+    for name in _KEY_NAMES.values():
+        value = _find_model_key(name)
+        if value:
+            text = text.replace(value, f"[{name}]")
+    return text
+
+
+def _find_model_key(name: str) -> str:
+    """Return the key without the whitespace around it, or nothing when it is not set."""
+    # A secret is often saved with a newline at its end.
+    value = os.environ.get(name, "").strip()
     keys_file = Path(__file__).resolve().parent.parent / ".env"
     if not value and keys_file.is_file():
         for line in keys_file.read_text().splitlines():
             found, _, rest = line.partition("=")
             if found.strip() == name:
                 value = rest.strip().strip("'\"")
-    if not value:
-        raise ModelError(f"{name} is not set in the environment or in .env")
     return value
 
 
@@ -149,8 +167,11 @@ def post_json(url: str, headers: dict[str, str], body: dict[str, Any]) -> dict[s
             problem = f"{host} answered {error.code}: {said}"
             if error.code != 429 and error.code < 500:
                 break
-        except (OSError, http.client.HTTPException, ValueError) as error:
+        except OSError as error:
             problem = f"{host} could not be reached or read: {error}"
+        except (http.client.HTTPException, ValueError) as error:
+            # The text of these errors can hold a header's value, which is a key.
+            problem = f"{host} could not be reached or read: {type(error).__name__}"
     raise ModelError(problem)
 
 

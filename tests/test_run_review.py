@@ -167,6 +167,18 @@ def test_a_review_whose_reviewer_fails_is_not_completed_and_keeps_its_cost(
     assert not _passes(repo, second)
 
 
+def test_a_model_key_in_a_not_completed_reason_is_replaced_in_the_findings_file(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "made-up-openrouter-key")
+    base = _base(repo)
+    head = commit_files(repo, {"app.py": WRONG})
+    failure = ModelError("Invalid header value b'Bearer made-up-openrouter-key'")
+    file = run_review(repo, base, head, ask=MadeUpModels({"model-a": [failure]}))
+    assert "model-a did not answer" in file.not_completed_reason
+    assert "made-up-openrouter-key" not in file.not_completed_reason
+
+
 def test_a_verifier_that_fails_leaves_the_review_not_completed(repo: Path) -> None:
     base = _base(repo)
     head = commit_files(repo, {"app.py": WRONG})
