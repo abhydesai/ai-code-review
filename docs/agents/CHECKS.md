@@ -17,6 +17,8 @@ up the equivalent checks and confirm the tools with the user.
   ruff's `C901` rule.
 - `tsc` for the frontend and `ty` for the backend.
 - Gitleaks across the repo, to find committed secrets.
+- In the same Gitleaks run, a rule in `.gitleaks.toml` that flags a path inside a
+  person's home folder, on macOS, Linux and Windows.
 - `npm test`, with unit test coverage of at least 80%. Unit tests use Vitest for the
   frontend and pytest for the backend; e2e tests use Playwright.
 

@@ -329,3 +329,12 @@ built.
   other repos. Those names are taken out of the current files.
 - Rejected or not built: rewriting the git history, where the names remain. Both repos
   are public.
+
+### 2026-12-04: the secret scan also flags a path inside a person's home folder
+
+- Why: such a path names a person and their machine, and the look through the history
+  before the repo is made public was done by hand. The rule is in `.gitleaks.toml`, so
+  the commit hook and CI run it with no new tool. It covers macOS, Linux and Windows.
+- Rejected or not built: a rule for email addresses, which are common in a repo for
+  ordinary reasons. It belongs with a wider check for personal data, to be designed
+  separately. A list of private names is also not built.
