@@ -233,10 +233,10 @@ review job looks it up through GitHub's API by the artifact's name.
 - [ ] Make this repo public, after a look through its git history.
 - [ ] Try it on a pull request in this repo, then in another repo. Tried here on
       pull request 5, with the results below; the try in another repo is left.
-- [ ] A README section, "Run it on every pull request": copy the thin workflow, add the
+- [x] A README section, "Run it on every pull request": copy the thin workflow, add the
       two keys as Actions secrets, open a pull request. It says the check can be made
-      required only on a public repo or with GitHub Pro. Written in the change that
-      adds the workflow.
+      required only on a public repo or with GitHub Pro. Its first line, that another
+      repo can use this once this repo is public, comes out when the repo is public.
 - [ ] A second diagram, an SVG in `docs/images/`, for the path on GitHub: the pull
       request, the review job, the test containers, the findings artifact and the gate
       job.

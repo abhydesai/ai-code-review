@@ -6,21 +6,6 @@ finding can block a merge only when a test the program ran itself confirms it.
 It is for repos where coding agents write most of the code with one person. The review
 never merges, pushes or approves. The person merges.
 
-## What is built
-
-The core is built and runs on your machine: two commands, `ai-code-review run` and
-`ai-code-review gate`.
-
-The GitHub wrapper, which will run the same review on every pull request and post the
-result, is partly built and cannot be used yet. Two parts exist, in `github_wrapper/`.
-On GitHub, the tests a review runs will run in Docker containers with no network, so
-that code from a pull request cannot reach the network or the model keys. The code that
-posts the findings as one review and sets the check is written, and was tried by hand
-on a test pull request. The workflows that start a review are written and have not
-reviewed a pull request yet.
-
-`docs/SPEC.md` lists what exists and what does not under "What is built".
-
 ## How a review works
 
 ![ai-code-review run reads the diff from your project's checkout, asks the reviewer
@@ -109,6 +94,33 @@ input of the next: it carries the open criticals, the count of rounds and the co
 
 By default the program runs a model's test with pytest or Vitest, so the project under
 review needs one of them set up.
+
+## Run it on every pull request
+
+Another repo can use this once this repo is public.
+
+1. Copy `.github/workflows/review-pull-requests.yaml` from this repo into the same folder
+   of your project, unchanged, on the default branch.
+2. Add `OPENROUTER_API_KEY` and `ANTHROPIC_API_KEY` to the project's Actions secrets.
+3. Open a pull request into the default branch. Each new commit is reviewed. A draft, a
+   pull request from a fork, and a pull request into another branch are skipped.
+
+**What is posted.** One review that only comments. It never approves and never asks for
+changes. It says PASS or FAIL with the reasons, the round, each earlier critical as open
+or settled, and what the review cost. A finding on a line the diff shows is a comment on
+that line. The other findings are listed in the body of the review.
+
+**The check.** A status named `AI code review` on the pull request's head commit. It is
+a success only when the gate passed. It can be made required only on a public repo or
+with GitHub Pro.
+
+**The manual start.** When a pull request has reached the round cap, a person can lift
+the cap for one commit: in the Actions tab, run the workflow `AI code review` with the
+pull request's number and its head commit in full. This has not been tried yet.
+
+**Tests on GitHub.** They run in Docker containers with no network. The test command
+must start with `uv` or `npx`, and a `uv.lock` or `package-lock.json` is read only at the
+repo's root. Vitest in a container has not been tried on a pull request yet.
 
 ## Good practice
 
