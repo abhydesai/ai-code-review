@@ -419,3 +419,11 @@ built.
 - Rejected or not built: a command that reports the count of pull requests, the count
   of checked criticals and the share of wrong ones, with a way to record a person's
   verdict on each critical.
+
+### 2026-12-04: no lookup for a claim that a package version or a URL does not exist
+
+- Why: no review has dropped such a claim that turned out to be true. The owner wants
+  the lookup added only once that happens. A dropped claim can be read in the
+  reviewer's saved answer.
+- Rejected or not built: a lookup by the core that asks the package index or requests
+  the URL, and keeps the finding when the claim is confirmed.

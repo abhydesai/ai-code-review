@@ -64,8 +64,8 @@ findings file. It works in this order:
 
    A reproduction that also fails on the base makes the finding `pre_existing`. A
    candidate without confirmed evidence becomes a suggestion. A claim that a package
-   version or a URL does not exist is dropped. A lookup by the core that could confirm
-   such a claim is not built yet.
+   version or a URL does not exist is dropped, because the core has no lookup that
+   could confirm such a claim.
 6. Findings log. The findings file of one run is the input of the next. A finding is
    settled when its stored reproduction passes, never because a model stopped mentioning
    it. From the second round, a new critical is allowed only on lines changed since the
