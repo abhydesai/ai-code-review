@@ -157,9 +157,8 @@ built.
 ### 2026-12-04: the version is a date, with a git tag of the same name
 
 - Why: a change to the rules, the default settings or the prompts changes what a review
-  reports, so a user needs to know which version ran. A date matches
-  `agent-repo-template`. `ai-code-review --version` prints it and each findings file
-  records it.
+  reports, so a user needs to know which version ran. `ai-code-review --version`
+  prints it and each findings file records it.
 - Rejected or not built: a new version for a change to the documents alone.
 
 ### 2026-12-04: a reviewer reports a defect that was there before the change, as a suggestion
@@ -170,13 +169,12 @@ built.
 
 ### 2026-12-04: `CHANGELOG.md` lists what changed in each version
 
-- Why: `agent-repo-template` gives a changelog to a project that is released to others
-  in versions, and this one is a command-line tool that others run.
+- Why: this is a command-line tool that others run, released in versions.
 - Rejected or not built: notes on GitHub releases in place of the file.
 
 ### 2026-12-04: settings added where the base had none are not a weakened check
 
-- Why: the first review of `llm-gateway-template` ended with three criticals for the
+- Why: the first review of another project ended with three criticals for the
   change that set up its checks, and only removing the checks could settle them.
 - Rejected or not built: reading a first settings file to judge whether it loosens a
   tool's defaults. A reviewer model can still report that.
@@ -323,3 +321,11 @@ built.
   through GitHub's API and calls the same `decide_gate`. This replaces the separate
   `ai-code-review gate` step in the entry of 2026-12-04 on the design of the wrapper.
 - Rejected or not built: a checkout of the project's default branch in the gate job.
+
+### 2026-12-04: the docs name no other repo, and the tool is for any repo
+
+- Why: `ai-code-review` can be pointed at any repo. The spec said it was for repos
+  started from one template, and the decisions and work files named two of the owner's
+  other repos. Those names are taken out of the current files.
+- Rejected or not built: rewriting the git history, where the names remain. Both repos
+  are public.

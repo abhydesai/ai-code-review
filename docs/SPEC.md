@@ -11,8 +11,8 @@ a link to that file. A reader starts here and opens only the area files the task
 ## What the app does
 
 `ai-code-review` reviews a code change with AI models and reports findings the way a
-person's review does. It is for repos started from `agent-repo-template`, where coding
-agents write most of the code with one person.
+person's review does. It can be pointed at any repo. It is meant for projects where
+coding agents write most of the code with one person.
 
 It runs in two places with the same program and the same rules:
 

@@ -8,8 +8,8 @@ A review that stops before it completes returns no findings, although the review
 that had already answered were paid for. The owner asked on 2026-12-04 that a review
 stopped after, say, two reviewers are done does not lose their findings.
 
-It was seen in `llm-gateway-template`: a review of pull request 3 reached the spending
-cap, cost $2.01 and returned nothing. It was seen again in this repo on 2026-12-04:
+It was seen in another project: a review of a pull request reached the spending cap,
+cost $2.01 and returned nothing. It was seen again in this repo on 2026-12-04:
 OpenRouter refused one reviewer's call because the key had run out of credit, after the
 two other reviewers had answered with 8 findings between them. The review cost $0.91
 and returned nothing.

@@ -231,8 +231,8 @@ review job looks it up through GitHub's API by the artifact's name.
       `.github/workflows/ai-code-review.yaml` and `review-pull-requests.yaml`, and
       not run yet. They can only be tried from `main`, on a pull request.
 - [ ] Make this repo public, after a look through its git history.
-- [ ] Try it on a pull request in this repo, then in `llm-gateway-template`. Tried
-      here on pull request 5, with the results below; `llm-gateway-template` is left.
+- [ ] Try it on a pull request in this repo, then in another repo. Tried here on
+      pull request 5, with the results below; the try in another repo is left.
 - [ ] A README section, "Run it on every pull request": copy the thin workflow, add the
       two keys as Actions secrets, open a pull request. It says the check can be made
       required only on a public repo or with GitHub Pro. Written in the change that
@@ -240,7 +240,7 @@ review job looks it up through GitHub's API by the artifact's name.
 - [ ] A second diagram, an SVG in `docs/images/`, for the path on GitHub: the pull
       request, the review job, the test containers, the findings artifact and the gate
       job.
-- [ ] Add the thin workflow to `agent-repo-template`.
+- [ ] Add the thin workflow to the other repos that will use it.
 - [ ] Move what lasts into `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/DECISIONS.md`
       and `CHANGELOG.md`, and delete this file.
 
