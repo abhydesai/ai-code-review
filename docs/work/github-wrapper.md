@@ -1,6 +1,6 @@
 # The GitHub wrapper and the container for test runs
 
-Status: planned
+Status: in progress
 
 ## What and why
 
@@ -115,12 +115,13 @@ Holds write access to the pull request and to commit statuses, and no model keys
 never checks out the pull request's code. It runs when the review job failed too.
 
 1. Download the findings file the review job uploaded.
-2. Run `ai-code-review gate` on it, with `--override-commit` on a manual start.
-3. Post one review on the pull request, of the kind that only comments. It never
-   approves and never asks for changes.
-4. Set the commit status `AI code review` on the head commit: success only when the
+2. Run `ai-code-review-post-review` on it, with `--override` on a manual start. The
+   command decides pass or fail as `ai-code-review gate` does, and then:
+3. sets the commit status `AI code review` on the head commit: success only when the
    gate passed, failure in every other case, a missing findings file included. The
    status links to the workflow run.
+4. posts one review on the pull request, of the kind that only comments. It never
+   approves and never asks for changes.
 
 ### Where each finding is posted
 
@@ -141,6 +142,42 @@ never checks out the pull request's code. It runs when the review job failed too
 A package of its own in this repo, `github_wrapper/`, standard library only. The core
 imports nothing from it. The GitHub API sits behind one interface, which the tests
 replace with a fake.
+
+As built:
+
+- `ai-code-review-post-review --pr <number> --head <commit> --findings <file>
+  [--override]` is the gate job's command. It decides pass or fail itself, with the
+  core's `decide_gate`, so the job has no separate `ai-code-review gate` step. It sets
+  the status first and then posts the review. It leaves with 0 when both were done,
+  whatever the decision, and with 1 when GitHub could not be reached or refused.
+- It reads `.ai-code-review.toml` at the base commit through GitHub's API, so the
+  gate job needs no checkout of the project.
+- With `--override` it first checks that `--head` is the pull request's head, and
+  posts nothing when it is not.
+- Without a findings file that is a review of `--head`, or with a settings file it
+  cannot use, it sets the status to failure and posts no review.
+- GitHub does not say which comment of a review it refused. When it refuses a review,
+  every line comment of that review moves to the body and the review is posted again.
+- The lines the diff shows are read from the patches of the pull request's files. A
+  file GitHub gives no patch for, such as a very large one, has its findings in the
+  body.
+- The hidden marker is `<!-- ai-code-review finding <id>:<kind> -->`. Markers are
+  looked for in the pull request's reviews and line comments. The kind is in the
+  marker so that a suggestion a later round confirms as a critical is posted again.
+- An id names a line of a file. A second, different suggestion on a line that already
+  has a posted suggestion is not posted. To add to the known limits.
+- The gate job's token needs `contents: read` for the settings file, beside write
+  access to pull requests and statuses. The review job's token needs `actions: read`
+  for the artifacts.
+- `ai-code-review-fetch-last-findings --pr <number> --out <file>` is the review job's
+  command. The artifact is named `ai-code-review-findings-pr-<number>` and holds one
+  file. It writes nothing when there is no such artifact.
+- Both commands read `GITHUB_REPOSITORY`, `GITHUB_TOKEN` and `GITHUB_RUN_ID` from the
+  environment. The workflow must pass the token, which a step does not get by itself.
+- Left to the workflow: reading the base, the head, draft and fork from the event,
+  skipping the review when the fetched file is a completed review of the same head,
+  and one concurrency group for a pull request's runs and its manual starts, so
+  that two gate jobs do not post the same finding.
 
 ### The findings file between rounds
 
@@ -169,8 +206,10 @@ review job looks it up through GitHub's API by the artifact's name.
       Docker itself is in `tests_with_docker/` and runs as a CI step of its own,
       because it needs Docker and the network. It covers pytest; Vitest in a container
       is left to the try on a pull request.
-- [ ] `github_wrapper/`: reading the request, the last findings file, placing and
-      posting findings, the status.
+- [x] `github_wrapper/`: the last findings file, placing and posting findings, the
+      status. Built on the branch `github-wrapper-posting` with tests against a
+      made-up GitHub, and tried on the scratch repo's pull request. Reading the
+      request is left to the workflow.
 - [ ] The reusable workflow and the thin workflow that calls it.
 - [ ] Make this repo public, after a look through its git history.
 - [ ] Try it on a pull request in this repo, then in `llm-gateway-template`.
@@ -221,6 +260,25 @@ repos is still to check once this repo is public.
   `pythonpath` set or the project installed. The scratch project needed the setting.
   This is the project's own setup, and it is the same on a person's machine.
 
+Tried on 2026-12-04 with the posting code itself, from a person's machine and with a
+person's token, on the same pull request:
+
+- A finding on a line of the diff was posted as a comment on that line. One on a line
+  outside the diff and one without a line were listed in the body, with their markers.
+- A second post of the same findings file posted a review with the decision and no
+  finding.
+- A review with a comment on a line outside the diff was refused with 422, "Line could
+  not be resolved". The posting code then posted the same finding in the body.
+- The status `AI code review` was set to success on the head commit.
+- A settings file the base commit does not have was read as missing, and the defaults
+  were used.
+- The three artifacts of the pull request were listed, each with its run's workflow,
+  and the newest was downloaded: one file, `findings.json`. The download follows a
+  redirect to the artifact store without the token.
+- Still to check, in the workflow: the same calls with the Actions token and the
+  permissions each job is given, and what GitHub answers when the gate job's token
+  may not read the settings file.
+
 ## Open questions
 
 None. The owner approved this design on 2026-12-04.
@@ -229,6 +287,8 @@ None. The owner approved this design on 2026-12-04.
 
 Written and approved on 2026-12-04. The first two items of the plan are done, and the
 scratch repo is kept for the end-to-end try. The launcher and the dependency install
-are built and passed with Docker in CI; next is `github_wrapper/`'s posting code.
+are built and passed with Docker in CI. The posting code is built on the branch
+`github-wrapper-posting` and not committed, and its real calls worked on the scratch
+repo's pull request. Next are the review's findings, then the workflows.
 The panel's four specs and their comparison are in
 `panels/2026-12-04-github-wrapper-design/` on the owner's machine.

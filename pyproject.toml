@@ -15,6 +15,8 @@ dev = ["lefthook", "pytest", "pytest-cov", "ruff", "ty"]
 ai-code-review = "ai_code_review.cli:main"
 ai-code-review-test-launcher = "github_wrapper.run_test_in_container:main"
 ai-code-review-install-test-dependencies = "github_wrapper.install_test_dependencies:main"
+ai-code-review-fetch-last-findings = "github_wrapper.fetch_last_findings:main"
+ai-code-review-post-review = "github_wrapper.post_review:main"
 
 [build-system]
 requires = ["uv_build>=0.12.6,<0.13"]

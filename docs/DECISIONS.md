@@ -308,3 +308,18 @@ built.
   makes the check stricter.
 - Rejected or not built: undoing the line to get a PASS, which would leave the new
   package's coverage unmeasured.
+
+### 2026-12-04: the wrapper has no command that reads the pull request event
+
+- Why: the workflow reads the base, the head, draft and fork from the event itself.
+  The command that posts the review checks through GitHub's API that an override's
+  commit is the pull request's head.
+- Rejected or not built: a third command that prints those values for the workflow.
+
+### 2026-12-04: the command that posts the review also decides pass or fail
+
+- Why: `ai-code-review gate` reads the settings from a checkout, and the gate job has
+  none. `ai-code-review-post-review` reads the settings file at the base commit
+  through GitHub's API and calls the same `decide_gate`. This replaces the separate
+  `ai-code-review gate` step in the entry of 2026-12-04 on the design of the wrapper.
+- Rejected or not built: a checkout of the project's default branch in the gate job.

@@ -27,3 +27,7 @@ Add one line per mistake at the end: the date and what went wrong.
   the test ran on an empty diff and passed for the wrong reason.
 - 2026-12-04: the two prompts said things the code does not do: the verifier's forbade a
   test that fails on both commits, which the code records as a pre-existing defect.
+- 2026-12-04: a finding's id names a line of a file, and the posting code took it as
+  naming the finding, so a suggestion later confirmed as a critical was not posted.
+- 2026-12-04: one failed call to GitHub, made before the status was set, left the
+  commit with no status, where the spec asks for a failure in every other case.

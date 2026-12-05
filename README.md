@@ -12,10 +12,11 @@ The core is built and runs on your machine: two commands, `ai-code-review run` a
 `ai-code-review gate`.
 
 The GitHub wrapper, which will run the same review on every pull request and post the
-result, is partly built and cannot be used yet. One part exists, in `github_wrapper/`:
-on GitHub, the tests a review runs will run in Docker containers with no network, so
-that code from a pull request cannot reach the network or the model keys. The workflow
-that starts a review and the code that posts its findings do not exist yet.
+result, is partly built and cannot be used yet. Two parts exist, in `github_wrapper/`.
+On GitHub, the tests a review runs will run in Docker containers with no network, so
+that code from a pull request cannot reach the network or the model keys. The code that
+posts the findings as one review and sets the check is written, and has not posted to
+GitHub yet. The workflow that starts a review does not exist yet.
 
 `docs/SPEC.md` lists what exists and what does not under "What is built".
 
