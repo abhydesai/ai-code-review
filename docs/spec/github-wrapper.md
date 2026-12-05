@@ -109,6 +109,12 @@ The command decides pass or fail itself, with the core's `decide_gate`, and read
 - posts one review on the pull request, of the kind that only comments. It never
   approves and never asks for changes.
 
+GitHub can answer the post of the review with a server error after it has kept the
+review. So after a server error or no answer, the command lists the pull request's
+reviews and counts the review as posted when one is there that was not there before the
+post, on the head commit, with the body it sent. When none is there it posts once more,
+and looks again in the same way if that post also gets a server error or no answer.
+
 It leaves with 0 when both were done, whatever the decision, and with 1 when GitHub
 could not be reached or refused. Without a findings file that is a review of `--head`,
 or with a settings file it cannot use, it sets the status to failure and posts no

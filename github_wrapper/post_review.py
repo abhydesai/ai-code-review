@@ -3,6 +3,7 @@
 import argparse
 import os
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 from ai_code_review.findings import FindingsError, read_findings_file
@@ -17,6 +18,7 @@ from github_wrapper.github_api import (
     GitHub,
     GitHubError,
     LineComment,
+    NoClearAnswer,
     Refused,
     github_from_environment,
     repository_link,
@@ -32,6 +34,32 @@ from github_wrapper.review_text import (
 
 class OverrideRefused(Exception):
     """A person's override names a commit that is not the pull request's head."""
+
+
+def _post_unless_already_there(
+    github: GitHub, number: int, head: str, body: str, comments: Sequence[LineComment]
+) -> None:
+    """Post the review, and once more when a first post left no review behind.
+
+    After a server error or no answer, the review counts as posted when the pull request
+    has a review that was not there before, on the head commit, with this body.
+    """
+    before = {review.id for review in github.reviews_of(number)}
+    for last_attempt in (False, True):
+        try:
+            github.post_review(number, head, body, comments)
+            return
+        except NoClearAnswer:
+            arrived = any(
+                review.id not in before
+                and review.commit == head
+                and review.body.strip() == body.strip()
+                for review in github.reviews_of(number)
+            )
+            if arrived:
+                return
+            if last_attempt:
+                raise
 
 
 def post_review(
@@ -69,14 +97,14 @@ def post_review(
     comments = [LineComment(f.path, f.line, finding_text(f)) for f in placed.on_lines]
     body = review_body(file, result, earlier, placed.in_body, files_link)
     try:
-        github.post_review(number, head, body, comments)
+        _post_unless_already_there(github, number, head, body, comments)
     except Refused:
         if not comments:
             raise
         # GitHub does not say which comment it refused, so all of them move to the body.
         everything = placed.on_lines + placed.in_body
         body = review_body(file, result, earlier, everything, files_link)
-        github.post_review(number, head, body, [])
+        _post_unless_already_there(github, number, head, body, [])
     return result.passed
 
 

@@ -25,6 +25,10 @@ class Refused(GitHubError):
     """GitHub understood the call and refused its content, such as a comment's line."""
 
 
+class NoClearAnswer(GitHubError):
+    """GitHub sent a server error or no answer, and may have carried out the call."""
+
+
 class _NotFound(GitHubError):
     """GitHub has nothing at the path."""
 
@@ -35,6 +39,15 @@ class LineComment:
 
     path: str
     line: int
+    body: str
+
+
+@dataclass(frozen=True)
+class Review:
+    """A review on the pull request: the commit it is on and the text of its body."""
+
+    id: int
+    commit: str
     body: str
 
 
@@ -62,10 +75,18 @@ class GitHub(Protocol):
         """Return the text of every review and line comment on the pull request."""
         ...
 
+    def reviews_of(self, number: int) -> list[Review]:
+        """Return every review on the pull request."""
+        ...
+
     def post_review(
         self, number: int, commit: str, body: str, comments: Sequence[LineComment]
     ) -> None:
-        """Post one review that only comments. Raise `Refused` when GitHub refuses it."""
+        """Post one review that only comments.
+
+        Raise `Refused` when GitHub refuses it, and `NoClearAnswer` when the review may
+        or may not have been posted.
+        """
         ...
 
     def set_status(self, commit: str, passed: bool, description: str, link: str) -> None:
@@ -147,6 +168,12 @@ class GitHubOverHttp:
             *self._every(f"/pulls/{number}/comments"),
         ]
         return [item.get("body") or "" for item in posted]
+
+    def reviews_of(self, number: int) -> list[Review]:
+        return [
+            Review(item["id"], item.get("commit_id") or "", item.get("body") or "")
+            for item in self._every(f"/pulls/{number}/reviews")
+        ]
 
     def post_review(
         self, number: int, commit: str, body: str, comments: Sequence[LineComment]
@@ -237,12 +264,14 @@ class GitHubOverHttp:
                 return answer.read()
         except urllib.error.HTTPError as error:
             kinds = {404: _NotFound, 422: Refused}
+            # GitHub can send a 5xx for a call it has carried out.
+            fallback = NoClearAnswer if error.code >= 500 else GitHubError
             detail = error.read().decode(errors="replace")[:500]
-            raise kinds.get(error.code, GitHubError)(
+            raise kinds.get(error.code, fallback)(
                 f"{method} {path} was answered with {error.code}: {detail}"
             ) from error
         except OSError as error:
-            raise GitHubError(f"{method} {path} got no answer: {error}") from error
+            raise NoClearAnswer(f"{method} {path} got no answer: {error}") from error
 
 
 def github_from_environment() -> GitHubOverHttp:

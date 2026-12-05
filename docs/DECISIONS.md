@@ -435,3 +435,14 @@ built.
   The cap for one pull request stays $10.
 - Rejected or not built: leaving the default at $2 and setting $2.50 in each project's
   settings file.
+
+### 2026-12-05: after a server error on the post of the review, look for the review
+
+- Why: on a pull request of another project, GitHub answered the post with a 502 and had
+  kept the review. The gate job failed although the review and the status were both on
+  the pull request. A server error does not say whether the call was carried out, so
+  the command looks before it fails or posts again.
+- Rejected or not built: posting again without looking, which can leave two copies of
+  the review. More than one further post. Trying the other calls to GitHub again,
+  because none of them has failed in this way. A wait before looking, which would cover
+  a review GitHub keeps after its error answer.

@@ -13,7 +13,9 @@ from github_wrapper.github_api import (
     GitHubError,
     GitHubOverHttp,
     LineComment,
+    NoClearAnswer,
     Refused,
+    Review,
     _DropTokenOnRedirect,
     lines_shown_by_patch,
 )
@@ -121,6 +123,33 @@ def test_a_review_github_cannot_process_is_refused_and_another_failure_is_an_err
     with pytest.raises(GitHubError, match="403") as raised:
         github.post_review(12, "head1", "the body", [])
     assert not isinstance(raised.value, Refused)
+
+
+def test_a_server_error_and_no_answer_leave_open_whether_the_call_was_carried_out() -> (
+    None
+):
+    github, _ = _github({("POST", "/pulls/12/reviews"): 502})
+    with pytest.raises(NoClearAnswer, match="502"):
+        github.post_review(12, "head1", "the body", [])
+
+    def no_answer(request: urllib.request.Request, timeout: float) -> io.BytesIO:
+        raise TimeoutError("timed out")
+
+    unreachable = GitHubOverHttp("o/r", "a-token", "https://api.example", no_answer)
+    with pytest.raises(NoClearAnswer, match="timed out"):
+        unreachable.post_review(12, "head1", "the body", [])
+
+
+def test_the_reviews_of_a_pull_request_come_with_their_id_commit_and_text() -> None:
+    github, _ = _github(
+        {
+            ("GET", "/pulls/12/reviews?per_page=100&page=1"): [
+                {"id": 7, "commit_id": "head1", "body": "a review"},
+                {"id": 8, "commit_id": None, "body": None},
+            ]
+        }
+    )
+    assert github.reviews_of(12) == [Review(7, "head1", "a review"), Review(8, "", "")]
 
 
 def test_the_status_has_the_check_name_and_a_description_github_accepts() -> None:

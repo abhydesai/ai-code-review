@@ -6,7 +6,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from github_wrapper.fetch_last_findings import findings_artifact_name
-from github_wrapper.github_api import Artifact, GitHubError, LineComment, Refused
+from github_wrapper.github_api import (
+    Artifact,
+    GitHubError,
+    LineComment,
+    NoClearAnswer,
+    Refused,
+    Review,
+)
 
 
 @dataclass(frozen=True)
@@ -33,6 +40,8 @@ class MadeUpGitHub:
     files: dict[tuple[str, str], str] = field(default_factory=dict)
     refuses_line_comments: bool = False
     cannot_post_reviews: bool = False
+    # One entry per post that gets a server error: whether GitHub kept the review anyway.
+    kept_despite_server_error: list[bool] = field(default_factory=list)
     cannot_read_files: bool = False
     reviews: list[PostedReview] = field(default_factory=list)
     statuses: list[SetStatus] = field(default_factory=list)
@@ -53,14 +62,25 @@ class MadeUpGitHub:
             texts += [review.body, *(comment.body for comment in review.comments)]
         return texts
 
+    def reviews_of(self, number: int) -> list[Review]:
+        return [
+            Review(position, review.commit, review.body)
+            for position, review in enumerate(self.reviews)
+        ]
+
     def post_review(
         self, number: int, commit: str, body: str, comments: Sequence[LineComment]
     ) -> None:
         if self.cannot_post_reviews:
-            raise GitHubError("no answer")
+            raise GitHubError("the token may not post reviews")
         if comments and self.refuses_line_comments:
             raise Refused("a comment's line is not part of the diff")
-        self.reviews.append(PostedReview(commit, body, tuple(comments)))
+        review = PostedReview(commit, body, tuple(comments))
+        if self.kept_despite_server_error:
+            if self.kept_despite_server_error.pop(0):
+                self.reviews.append(review)
+            raise NoClearAnswer("answered with 502")
+        self.reviews.append(review)
 
     def set_status(self, commit: str, passed: bool, description: str, link: str) -> None:
         self.statuses.append(SetStatus(commit, passed, description, link))

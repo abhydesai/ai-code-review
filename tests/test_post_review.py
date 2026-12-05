@@ -224,6 +224,48 @@ def test_the_status_is_set_even_when_the_review_cannot_be_posted(tmp_path: Path)
     assert [status.passed for status in github.statuses] == [True]
 
 
+def test_a_review_github_kept_despite_a_server_error_is_not_posted_again(
+    tmp_path: Path,
+) -> None:
+    github = MadeUpGitHub(diff=DIFF, kept_despite_server_error=[True])
+    assert _post(github, tmp_path, _review(SUGGESTION))
+    (review,) = github.reviews
+    assert [comment.line for comment in review.comments] == [4]
+
+
+def test_a_review_lost_to_a_server_error_is_posted_once_more(tmp_path: Path) -> None:
+    github = MadeUpGitHub(diff=DIFF, kept_despite_server_error=[False])
+    assert _post(github, tmp_path, _review(SUGGESTION))
+    assert len(github.reviews) == 1
+
+
+def test_a_review_kept_on_the_second_server_error_counts_as_posted(
+    tmp_path: Path,
+) -> None:
+    github = MadeUpGitHub(diff=DIFF, kept_despite_server_error=[False, True])
+    assert _post(github, tmp_path, _review(SUGGESTION))
+    assert len(github.reviews) == 1
+
+
+def test_a_review_lost_to_two_server_errors_is_an_error(tmp_path: Path) -> None:
+    github = MadeUpGitHub(diff=DIFF, kept_despite_server_error=[False, False, False])
+    with pytest.raises(GitHubError):
+        _post(github, tmp_path, _review(SUGGESTION))
+    assert github.reviews == []
+    assert len(github.kept_despite_server_error) == 1
+
+
+def test_an_earlier_review_with_the_same_text_does_not_stand_in_for_a_lost_one(
+    tmp_path: Path,
+) -> None:
+    github = MadeUpGitHub(diff=DIFF)
+    assert _post(github, tmp_path, _review())
+    github.kept_despite_server_error = [False]
+    assert _post(github, tmp_path, _review())
+    assert len(github.reviews) == 2
+    assert github.reviews[0].body == github.reviews[1].body
+
+
 def test_settings_that_cannot_be_fetched_set_failure(tmp_path: Path) -> None:
     github = MadeUpGitHub(diff=DIFF, cannot_read_files=True)
     assert not _post(github, tmp_path, _review(SUGGESTION))

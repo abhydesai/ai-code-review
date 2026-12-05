@@ -3,6 +3,13 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.5
+
+- The gate job no longer fails when GitHub answers the post of the review with a
+  server error and has kept the review. After a server error or no answer, the job
+  looks for the review on the pull request. It posts once more only when the review is
+  not there, and fails only when it is still not there after that.
+
 ## 2026.12.4.8
 
 - The default spending cap for one review is $2.50. It was $2. A project that sets
