@@ -316,7 +316,7 @@ Tried on 2026-12-04 with the workflows themselves, on pull request 5 of this rep
   the body listed the critical as settled, no second comment was posted on its line,
   and the status turned to success. The review cost $0.11, and the three reviews of
   the pull request $0.82 together.
-- Still to try: Vitest in a container.
+- Vitest in a container was tried later, below.
 
 Tried on 2026-12-04 from another repo, public, with a `uv.lock` at its root and pytest,
 after this repo was made public:
@@ -359,6 +359,16 @@ three reviews of the pull request cost $0.17 together, and the manual starts not
   turned to success.
 - A third commit, a docstring: its review said FAIL for the cap again, so the
   override held for one commit only.
+
+Tried on 2026-12-04, Vitest in a container, on pull request 3 of the scratch repo,
+with version 2026.12.4.6:
+
+- `main` got a JavaScript function with a Vitest test, and the pull request planted a
+  defect in the function. All three reviewers raised it. The verifier wrote a Vitest
+  test, the core ran it with `npx vitest run` in a container on the head, where it
+  failed, and on the base, where it passed. The critical was posted on the changed
+  line and the status was set to failure. The review cost $0.13.
+- Every part of the wrapper has now been tried on a pull request.
 
 ## Open questions
 

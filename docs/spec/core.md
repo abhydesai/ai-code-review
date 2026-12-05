@@ -119,7 +119,6 @@ or from `.env` at this repo's root, which git ignores. `.env.example` lists them
 
 ## Not yet shown by a real review
 
-- A Vitest run.
 - The Anthropic prices in `models.py` against a bill.
 - A second review that calls the models, with a new critical limited to changed lines.
 

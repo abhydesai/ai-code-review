@@ -29,21 +29,6 @@ A finding is one of three kinds:
 
 The review never merges, never pushes and never approves. The person merges.
 
-## What is built
-
-The core is built: `ai-code-review run` and `ai-code-review gate` work on a person's
-machine. The rest of this file describes the whole app as designed. These parts of it do
-not exist yet:
-
-- One part of the GitHub wrapper has not been tried: Vitest in a container. The
-  wrapper is built in `github_wrapper/` and `.github/workflows/`, and it has reviewed
-  pull requests of this repo and of two other repos.
-- `ai-code-review stats`.
-- The lookup for a claim that a package version or a URL does not exist. Every such
-  claim is dropped.
-
-Update this list in the change that builds one of them.
-
 ## How it works
 
 There are two layers. The core does the reviewing and knows nothing about GitHub. The
@@ -79,7 +64,8 @@ findings file. It works in this order:
 
    A reproduction that also fails on the base makes the finding `pre_existing`. A
    candidate without confirmed evidence becomes a suggestion. A claim that a package
-   version or a URL does not exist is dropped unless the core's own lookup confirms it.
+   version or a URL does not exist is dropped. A lookup by the core that could confirm
+   such a claim is not built yet.
 6. Findings log. The findings file of one run is the input of the next. A finding is
    settled when its stored reproduction passes, never because a model stopped mentioning
    it. From the second round, a new critical is allowed only on lines changed since the
@@ -112,7 +98,8 @@ run. The override is a manual start of the workflow by a person, tied to one com
 
 The check starts as advisory: it is visible and does not block a merge. The person makes
 it required in the branch rules once 20 pull requests and 15 checked criticals show at
-most 1 wrong critical in 10. `ai-code-review stats` reports those numbers.
+most 1 wrong critical in 10. `ai-code-review stats` will report those numbers. It is
+not built yet.
 
 ### What differs between the two places
 

@@ -125,7 +125,7 @@ only.
 
 **Tests on GitHub.** They run in Docker containers with no network. The test command
 must start with `uv` or `npx`, and a `uv.lock` or `package-lock.json` is read only at the
-repo's root. Vitest in a container has not been tried on a pull request yet.
+repo's root.
 
 ## Good practice
 
@@ -175,7 +175,7 @@ model replies and call no paid API.
 | File | What it holds |
 |---|---|
 | `AGENTS.md` | How to work in this repo |
-| `docs/SPEC.md` | How the whole app works, and what is built |
+| `docs/SPEC.md` | How the whole app works |
 | `docs/spec/core.md` | The core in detail, and the limits of its rules |
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `CHANGELOG.md` | What changed in each version |
