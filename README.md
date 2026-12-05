@@ -15,8 +15,8 @@ The GitHub wrapper, which will run the same review on every pull request and pos
 result, is partly built and cannot be used yet. Two parts exist, in `github_wrapper/`.
 On GitHub, the tests a review runs will run in Docker containers with no network, so
 that code from a pull request cannot reach the network or the model keys. The code that
-posts the findings as one review and sets the check is written, and has not posted to
-GitHub yet. The workflow that starts a review does not exist yet.
+posts the findings as one review and sets the check is written, and was tried by hand
+on a test pull request. The workflow that starts a review does not exist yet.
 
 `docs/SPEC.md` lists what exists and what does not under "What is built".
 

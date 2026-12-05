@@ -207,7 +207,7 @@ review job looks it up through GitHub's API by the artifact's name.
       because it needs Docker and the network. It covers pytest; Vitest in a container
       is left to the try on a pull request.
 - [x] `github_wrapper/`: the last findings file, placing and posting findings, the
-      status. Built on the branch `github-wrapper-posting` with tests against a
+      status. Built with tests against a
       made-up GitHub, and tried on the scratch repo's pull request. Reading the
       request is left to the workflow.
 - [ ] The reusable workflow and the thin workflow that calls it.
@@ -287,8 +287,7 @@ None. The owner approved this design on 2026-12-04.
 
 Written and approved on 2026-12-04. The first two items of the plan are done, and the
 scratch repo is kept for the end-to-end try. The launcher and the dependency install
-are built and passed with Docker in CI. The posting code is built on the branch
-`github-wrapper-posting` and not committed, and its real calls worked on the scratch
-repo's pull request. Next are the review's findings, then the workflows.
+are built and passed with Docker in CI. The posting code is built and on `main`, and
+its real calls worked on the scratch repo's pull request. Next are the workflows.
 The panel's four specs and their comparison are in
 `panels/2026-12-04-github-wrapper-design/` on the owner's machine.
