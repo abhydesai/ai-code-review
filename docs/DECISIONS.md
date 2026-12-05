@@ -375,3 +375,14 @@ built.
   replacing tests inside one file passes and the same replacement across two files
   does not. Also not built: advice to edit a test's file instead of deleting it,
   which would only be a way around the rule.
+
+### 2026-12-04: changing a pull request's base to the default branch starts no review
+
+- Why: a pull request opened against another branch is skipped, and GitHub reports a
+  later change of its base with the `edited` event, which also fires on every edit of
+  the title or the description. Each new run of the workflow cancels a review of the
+  same pull request that is still running, so such an edit would cancel a paid
+  review. This is read from the workflow file and has not been tried. The next commit
+  starts a review, and so does closing and reopening the pull request.
+- Rejected or not built: adding `edited` to the events of the thin workflow, with a
+  condition that lets only a change of the base through.

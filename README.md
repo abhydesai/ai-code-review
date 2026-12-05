@@ -107,6 +107,8 @@ review needs one of them set up.
    events `pull_request_target` and `workflow_dispatch`.
 4. Open a pull request into the default branch. Each new commit is reviewed. A draft, a
    pull request from a fork, and a pull request into another branch are skipped.
+   Changing a pull request's base to the default branch starts no review. Its next
+   commit does, and so does closing and reopening it.
 
 **What is posted.** One review that only comments. It never approves and never asks for
 changes. It says PASS or FAIL with the reasons, the round, each earlier critical as open
