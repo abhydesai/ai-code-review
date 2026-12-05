@@ -118,7 +118,8 @@ with GitHub Pro.
 
 **The manual start.** When a pull request has reached the round cap, a person can lift
 the cap for one commit: in the Actions tab, run the workflow `AI code review` with the
-pull request's number and its head commit in full. This has not been tried yet.
+pull request's number and its head commit in full. The override holds for that commit
+only.
 
 **Tests on GitHub.** They run in Docker containers with no network. The test command
 must start with `uv` or `npx`, and a `uv.lock` or `package-lock.json` is read only at the

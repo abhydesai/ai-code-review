@@ -316,7 +316,7 @@ Tried on 2026-12-04 with the workflows themselves, on pull request 5 of this rep
   the body listed the critical as settled, no second comment was posted on its line,
   and the status turned to success. The review cost $0.11, and the three reviews of
   the pull request $0.82 together.
-- Still to try: the manual start and Vitest in a container.
+- Still to try: Vitest in a container.
 
 Tried on 2026-12-04 from another repo, public, with a `uv.lock` at its root and pytest,
 after this repo was made public:
@@ -341,6 +341,24 @@ after this repo was made public:
   were posted as comments on its lines and one in the body, and the review cost $0.24.
 - No reviewer raised a critical, so no test was run to confirm one. A test run in a
   container from another repo is still to try.
+
+Tried on 2026-12-04, the manual start, on pull request 2 of the private scratch repo,
+whose `main` holds the thin workflow and a settings file with `round_cap = 1`. The
+three reviews of the pull request cost $0.17 together, and the manual starts nothing.
+
+- A first commit planted a defect. The verifier confirmed it with a test run in a
+  container, so a critical from another repo is tried too. The review said FAIL for
+  two reasons: the open critical, and one round with a cap of 1.
+- A second commit took the defect out, which left no diff against the base. No model
+  was called, the critical was settled, and the review said FAIL for the cap alone.
+- A manual start with the first commit, which was no longer the head: the review job
+  stopped with "is not the head of pull request 2", the gate job was skipped, and
+  nothing was posted. The status stayed as it was.
+- A manual start with the head: the steps that install the dependencies and review
+  the change were skipped, the gate job posted a review saying PASS, and the status
+  turned to success.
+- A third commit, a docstring: its review said FAIL for the cap again, so the
+  override held for one commit only.
 
 ## Open questions
 

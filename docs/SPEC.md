@@ -35,9 +35,9 @@ The core is built: `ai-code-review run` and `ai-code-review gate` work on a pers
 machine. The rest of this file describes the whole app as designed. These parts of it do
 not exist yet:
 
-- Two parts of the GitHub wrapper have not been tried: the manual start, and Vitest in
-  a container. The wrapper is built in `github_wrapper/` and `.github/workflows/`, and
-  it has reviewed pull requests of this repo and of one other repo.
+- One part of the GitHub wrapper has not been tried: Vitest in a container. The
+  wrapper is built in `github_wrapper/` and `.github/workflows/`, and it has reviewed
+  pull requests of this repo and of two other repos.
 - `ai-code-review stats`.
 - The lookup for a claim that a package version or a URL does not exist. Every such
   claim is dropped.
