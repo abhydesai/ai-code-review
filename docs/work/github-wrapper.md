@@ -231,12 +231,11 @@ review job looks it up through GitHub's API by the artifact's name.
       not run yet. They can only be tried from `main`, on a pull request.
 - [x] Make this repo public, after a look through its git history. Public since
       2026-12-04.
-- [ ] Try it on a pull request in this repo, then in another repo. Tried here on
-      pull request 5, with the results below; the try in another repo is left.
+- [x] Try it on a pull request in this repo, then in another repo. Tried here on
+      pull request 5 and in another repo, with the results below.
 - [x] A README section, "Run it on every pull request": copy the thin workflow, add the
       two keys as Actions secrets, open a pull request. It says the check can be made
-      required only on a public repo or with GitHub Pro. Its first line, that this has
-      not been tried from another repo, comes out after that try.
+      required only on a public repo or with GitHub Pro.
 - [ ] A second diagram, an SVG in `docs/images/`, for the path on GitHub: the pull
       request, the review job, the test containers, the findings artifact and the gate
       job.
@@ -317,7 +316,31 @@ Tried on 2026-12-04 with the workflows themselves, on pull request 5 of this rep
   the body listed the critical as settled, no second comment was posted on its line,
   and the status turned to success. The review cost $0.11, and the three reviews of
   the pull request $0.82 together.
-- Still to try: the manual start, Vitest in a container, and a call from another repo.
+- Still to try: the manual start and Vitest in a container.
+
+Tried on 2026-12-04 from another repo, public, with a `uv.lock` at its root and pytest,
+after this repo was made public:
+
+- The pull request that added the thin workflow was not reviewed, because the default
+  branch had no copy of the workflow yet.
+- The next pull request's run failed when it started, with no job run and no cost:
+  "GitHub restricts `pull_request_target` on public repositories by default. To allow
+  the event trigger, configure an Actions policy." GitHub's docs give 2026-12-02 as
+  the day this default began to be enforced. Pull request 5 of this repo ran while the
+  repo was private, where the default does not apply.
+- An Actions policy in the repo lifted the block. It is limited to
+  `.github/workflows/review-pull-requests.yaml`, its enforcement is active, and it
+  allows the events `pull_request_target` and `workflow_dispatch`. It was created with
+  `POST /repos/<owner>/<repo>/actions/policies`. The same policy was added to this repo.
+- A failed start cannot be rerun. Closing and reopening the pull request started a
+  new run.
+- With the policy, the call across repos worked with no token: both jobs checked the
+  tool out of this repo, the dependencies were installed in containers, the review
+  completed, the status was set to success and a review saying PASS was posted by
+  `github-actions[bot]`. The change was a few lines of one document. Two suggestions
+  were posted as comments on its lines and one in the body, and the review cost $0.24.
+- No reviewer raised a critical, so no test was run to confirm one. A test run in a
+  container from another repo is still to try.
 
 ## Open questions
 

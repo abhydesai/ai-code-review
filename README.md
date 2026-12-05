@@ -97,12 +97,14 @@ review needs one of them set up.
 
 ## Run it on every pull request
 
-This has not been tried from another repo yet.
-
 1. Copy `.github/workflows/review-pull-requests.yaml` from this repo into the same folder
    of your project, unchanged, on the default branch.
 2. Add `OPENROUTER_API_KEY` and `ANTHROPIC_API_KEY` to the project's Actions secrets.
-3. Open a pull request into the default branch. Each new commit is reviewed. A draft, a
+3. In a public repo, allow the workflow's event. GitHub blocks the `pull_request_target`
+   event in public repos by default, and the workflow then fails when it starts. Under
+   Settings, Actions, Policies, add a policy for the workflow file that allows the
+   events `pull_request_target` and `workflow_dispatch`.
+4. Open a pull request into the default branch. Each new commit is reviewed. A draft, a
    pull request from a fork, and a pull request into another branch are skipped.
 
 **What is posted.** One review that only comments. It never approves and never asks for
