@@ -125,7 +125,7 @@ at once.
 | Reviewers: the models that each read the whole diff | `openai/gpt-6.2-sol`, `google/gemini-4-carbon` and `moonshotai/kimi-k3.1-pro`, through OpenRouter |
 | Which kinds of evidence can make a critical | A test or command the core runs, and an added skip |
 | Round cap and round warning | 6 and 3 |
-| Spending caps: for one review of a commit, and for one pull request across its rounds | $2 and $10. A review that reaches a cap stops as not completed |
+| Spending caps: for one review of a commit, and for one pull request across its rounds | $2.50 and $10. A review that reaches a cap stops as not completed |
 | Most findings per round | No limit on criticals, 15 suggestions, 5 pre-existing defects. The round says how many were left out |
 | Excluded paths: the paths the review skips | None |
 | Test commands: what the core may run as a reproduction | pytest and Vitest, each on one test file. The pytest command sets the project's own pytest options aside |

@@ -3,6 +3,11 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.4.8
+
+- The default spending cap for one review is $2.50. It was $2. A project that sets
+  `spending_cap_per_review_usd` in its settings file keeps its own value.
+
 ## 2026.12.4.7
 
 - `run` saves each reviewer's answer, as the model returned it, in a folder beside the

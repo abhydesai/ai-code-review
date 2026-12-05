@@ -427,3 +427,11 @@ built.
   reviewer's saved answer.
 - Rejected or not built: a lookup by the core that asks the package index or requests
   the URL, and keeps the finding when the claim is confirmed.
+
+### 2026-12-04: the default spending cap for one review is $2.50
+
+- Why: the owner asked for it. The $2 of 2026-12-03 was an estimate made before any
+  review was measured, and one review of a pull request has since stopped at that cap.
+  The cap for one pull request stays $10.
+- Rejected or not built: leaving the default at $2 and setting $2.50 in each project's
+  settings file.

@@ -28,7 +28,7 @@ class Settings:
     critical_evidence: tuple[str, ...] = EVIDENCE_KINDS
     round_cap: int = 6
     round_warning: int = 3
-    spending_cap_per_review_usd: float = 2.0
+    spending_cap_per_review_usd: float = 2.5
     spending_cap_per_pull_request_usd: float = 10.0
     max_suggestions_per_round: int = 15
     max_pre_existing_per_round: int = 5
