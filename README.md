@@ -16,7 +16,8 @@ result, is partly built and cannot be used yet. Two parts exist, in `github_wrap
 On GitHub, the tests a review runs will run in Docker containers with no network, so
 that code from a pull request cannot reach the network or the model keys. The code that
 posts the findings as one review and sets the check is written, and was tried by hand
-on a test pull request. The workflow that starts a review does not exist yet.
+on a test pull request. The workflows that start a review are written and have not
+reviewed a pull request yet.
 
 `docs/SPEC.md` lists what exists and what does not under "What is built".
 

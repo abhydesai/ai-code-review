@@ -1,0 +1,206 @@
+name: AI code review, the reusable workflow
+
+# Called by the thin workflow in each project, `review-pull-requests.yaml`. The review
+# job holds the model keys and can only read. The gate job can write to the pull
+# request and holds no keys. "The GitHub wrapper" in docs/SPEC.md has the reasons.
+
+on:
+  workflow_call:
+    inputs:
+      pull_request:
+        description: The pull request's number, on a manual start
+        type: string
+        default: ""
+      commit:
+        description: The head commit a person lifts the round cap for, on a manual start
+        type: string
+        default: ""
+    secrets:
+      OPENROUTER_API_KEY:
+        required: true
+      ANTHROPIC_API_KEY:
+        required: true
+
+permissions: {}
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      number: ${{ steps.request.outputs.number }}
+      head: ${{ steps.request.outputs.head }}
+    steps:
+      # The base and the head come from the event. A manual start has no event of the
+      # pull request, so they are read from GitHub, and the commit must be the head.
+      - name: Read the request
+        id: request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+          INPUT_NUMBER: ${{ inputs.pull_request }}
+          INPUT_COMMIT: ${{ inputs.commit }}
+        run: |
+          number="${EVENT_NUMBER:-$INPUT_NUMBER}"
+          base="$EVENT_BASE"
+          head="$EVENT_HEAD"
+          if [ -z "$EVENT_NUMBER" ]; then
+            case "$number" in
+              '' | *[!0-9]*)
+                echo "::error::The pull request's number must be a number."
+                exit 1
+                ;;
+            esac
+            pull="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number")"
+            base="$(jq -r .base.sha <<< "$pull")"
+            head="$(jq -r .head.sha <<< "$pull")"
+            if [ "$head" != "$INPUT_COMMIT" ]; then
+              echo "::error::$INPUT_COMMIT is not the head of pull request $number."
+              exit 1
+            fi
+          fi
+          {
+            echo "number=$number"
+            echo "base=$base"
+            echo "head=$head"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check out the tool
+        uses: actions/checkout@v7
+        with:
+          repository: abhydesai/ai-code-review
+          ref: main
+          path: tool
+          persist-credentials: false
+
+      - name: Check out the project's default branch, with its full history
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: project
+          fetch-depth: 0
+
+      # Only git data is fetched. A file of the pull request reaches the runner only
+      # in the copies that the test containers get.
+      - name: Fetch the pull request's commits
+        env:
+          NUMBER: ${{ steps.request.outputs.number }}
+          HEAD: ${{ steps.request.outputs.head }}
+        run: |
+          git -C project fetch --quiet origin "refs/pull/$NUMBER/head"
+          git -C project cat-file -e "$HEAD^{commit}"
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Install the tool
+        run: |
+          uv sync --project tool --locked --no-dev
+          echo "$GITHUB_WORKSPACE/tool/.venv/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch the findings file of the last review
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NUMBER: ${{ steps.request.outputs.number }}
+        run: ai-code-review-fetch-last-findings --pr "$NUMBER" --out previous.json
+
+      # A manual start on a reviewed commit therefore calls no model.
+      - name: Use the last review when it is a completed review of this commit
+        id: last
+        env:
+          HEAD: ${{ steps.request.outputs.head }}
+        run: |
+          if [ -f previous.json ] && jq -e --arg head "$HEAD" \
+            '.completed and .head_commit == $head' previous.json > /dev/null; then
+            cp previous.json findings.json
+            echo "reviewed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install the test dependencies of the base and of the head, in containers
+        if: steps.last.outputs.reviewed != 'true'
+        env:
+          BASE: ${{ steps.request.outputs.base }}
+          HEAD: ${{ steps.request.outputs.head }}
+        run: |
+          ai-code-review-install-test-dependencies --checkout project \
+            --base "$BASE" --head "$HEAD" --out "$RUNNER_TEMP/test-dependencies"
+
+      # The only step with the model keys. The core removes them from each test run.
+      - name: Review the change
+        if: steps.last.outputs.reviewed != 'true'
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_CODE_REVIEW_TEST_LAUNCHER: >-
+            ${{ github.workspace }}/tool/.venv/bin/ai-code-review-test-launcher
+          AI_CODE_REVIEW_TEST_DEPENDENCIES: ${{ runner.temp }}/test-dependencies
+          BASE: ${{ steps.request.outputs.base }}
+          HEAD: ${{ steps.request.outputs.head }}
+        run: |
+          previous=()
+          if [ -f previous.json ]; then previous=(--previous previous.json); fi
+          ai-code-review run --checkout project --base "$BASE" --head "$HEAD" \
+            --out findings.json "${previous[@]}"
+
+      - name: Keep the findings file
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ai-code-review-findings-pr-${{ steps.request.outputs.number }}
+          path: findings.json
+          if-no-files-found: ignore
+          overwrite: true
+
+  # Runs when the review job failed too, so that the commit still gets a status.
+  gate:
+    needs: review
+    if: ${{ !cancelled() && needs.review.outputs.head != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Check out the tool
+        uses: actions/checkout@v7
+        with:
+          repository: abhydesai/ai-code-review
+          ref: main
+          path: tool
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Install the tool
+        run: |
+          uv sync --project tool --locked --no-dev
+          echo "$GITHUB_WORKSPACE/tool/.venv/bin" >> "$GITHUB_PATH"
+
+      # Without a findings file the next step sets the status to failure.
+      - name: Fetch the findings file the review job kept
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: ai-code-review-findings-pr-${{ needs.review.outputs.number }}
+
+      - name: Set the status and post the review
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.review.outputs.number }}
+          HEAD: ${{ needs.review.outputs.head }}
+          MANUAL_START: ${{ inputs.commit != '' }}
+        run: |
+          override=()
+          if [ "$MANUAL_START" = true ]; then override=(--override); fi
+          ai-code-review-post-review --pr "$NUMBER" --head "$HEAD" \
+            --findings findings.json "${override[@]}"

@@ -35,13 +35,13 @@ The core is built: `ai-code-review run` and `ai-code-review gate` work on a pers
 machine. The rest of this file describes the whole app as designed. These parts of it do
 not exist yet:
 
-- The workflows of the GitHub wrapper. The code that fetches the last findings file,
-  posts the review and sets the check is built in `github_wrapper/`, and no workflow
-  runs it yet, so nothing is posted and no check is set.
+- The GitHub wrapper in use. Its code is built in `github_wrapper/` and its two
+  workflows are written in `.github/workflows/`. They have not reviewed a pull
+  request yet.
 - `ai-code-review stats`.
-- The container for test runs is built in `github_wrapper/` and no workflow uses it
-  yet. A test run is made directly on the machine, unless the environment names a test
-  launcher, as `docs/spec/core.md` describes.
+- The container for test runs is built in `github_wrapper/`, and the workflow that
+  uses it has not run yet. A test run is made directly on the machine, unless the
+  environment names a test launcher, as `docs/spec/core.md` describes.
 - The lookup for a claim that a package version or a URL does not exist. Every such
   claim is dropped.
 

@@ -109,6 +109,23 @@ As built, in `github_wrapper/`:
   not as timed out.
 - The checkout needs its full history, so that the merge base can be found.
 
+As built, in `.github/workflows/`:
+
+- `review-pull-requests.yaml` is the thin workflow. It calls the reusable one by its
+  full name, `abhydesai/ai-code-review/.github/workflows/ai-code-review.yaml@main`, in
+  this repo too, so that every project holds the same file.
+- `ai-code-review.yaml` is the reusable workflow. Both jobs check out this repo at
+  `main` into `tool/`, install it with `uv sync --locked --no-dev` and put its commands
+  on the path.
+- On a manual start the review job reads the base and the head from GitHub's API and
+  stops when the commit given is not the pull request's head.
+- The project is checked out at its default branch with its full history, and the
+  pull request's commits are fetched from `refs/pull/<number>/head`.
+- The findings artifact is `ai-code-review-findings-pr-<number>`, one for each run.
+- The gate job does not run when the review job could not read the request, because
+  it then has no commit to set a status on.
+- Until this repo is public, a workflow in another repo cannot check the tool out.
+
 ### The gate job
 
 Holds write access to the pull request and to commit statuses, and no model keys. It
@@ -210,7 +227,9 @@ review job looks it up through GitHub's API by the artifact's name.
       status. Built with tests against a
       made-up GitHub, and tried on the scratch repo's pull request. Reading the
       request is left to the workflow.
-- [ ] The reusable workflow and the thin workflow that calls it.
+- [ ] The reusable workflow and the thin workflow that calls it. Written, as
+      `.github/workflows/ai-code-review.yaml` and `review-pull-requests.yaml`, and
+      not run yet. They can only be tried from `main`, on a pull request.
 - [ ] Make this repo public, after a look through its git history.
 - [ ] Try it on a pull request in this repo, then in `llm-gateway-template`.
 - [ ] A README section, "Run it on every pull request": copy the thin workflow, add the
@@ -288,6 +307,9 @@ None. The owner approved this design on 2026-12-04.
 Written and approved on 2026-12-04. The first two items of the plan are done, and the
 scratch repo is kept for the end-to-end try. The launcher and the dependency install
 are built and passed with Docker in CI. The posting code is built and on `main`, and
-its real calls worked on the scratch repo's pull request. Next are the workflows.
+its real calls worked on the scratch repo's pull request. The two workflow files are
+written on the branch `github-wrapper-workflows` and have not run. Next: the two model
+keys as Actions secrets in this repo, the workflows on `main`, and a small pull request
+to try them. The README section waits until a try has passed.
 The panel's four specs and their comparison are in
 `panels/2026-12-04-github-wrapper-design/` on the owner's machine.
