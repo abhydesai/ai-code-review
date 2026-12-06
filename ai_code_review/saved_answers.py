@@ -13,4 +13,13 @@ def empty_answers_folder(folder: Path) -> None:
 def save_answer(folder: Path, model: str, answer: str) -> None:
     """Write one reviewer's answer to a file named after the model."""
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{model.replace('/', '_')}.txt").write_text(answer)
+    _answer_file(folder, model).write_text(answer)
+
+
+def rename_to_first_answer(folder: Path, model: str) -> None:
+    """Rename a reviewer's saved answer to `<model>.first-answer.txt`."""
+    _answer_file(folder, model).replace(_answer_file(folder, f"{model}.first-answer"))
+
+
+def _answer_file(folder: Path, model: str) -> Path:
+    return folder / f"{model.replace('/', '_')}.txt"

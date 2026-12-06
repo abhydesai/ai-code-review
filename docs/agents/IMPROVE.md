@@ -35,3 +35,7 @@ Add one line per mistake at the end: the date and what went wrong.
   message and not checked; the pull request was still open.
 - 2026-12-04: the write of a file that nothing reads sat inside the `try` that turns an
   error into a stopped review, so a full disk would have stopped a paid review.
+- 2026-12-05: a check passed into a call as a function read a reviewer's answer before
+  the save that used to come first, so an answer that broke the core was not saved.
+- 2026-12-05: the fix for that left two copies of a first answer when no second
+  arrived; no test stated what the folder holds in that case.

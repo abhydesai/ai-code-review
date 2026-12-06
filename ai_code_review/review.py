@@ -16,7 +16,11 @@ from ai_code_review.models import (
     without_model_keys,
 )
 from ai_code_review.run_git import run_git
-from ai_code_review.saved_answers import empty_answers_folder, save_answer
+from ai_code_review.saved_answers import (
+    empty_answers_folder,
+    rename_to_first_answer,
+    save_answer,
+)
 from ai_code_review.scope import Scope
 from ai_code_review.settings import Settings
 from ai_code_review.test_runs import CannotRunTests
@@ -68,13 +72,16 @@ def review_change(
         )
 
         def problem_with(answer: str) -> str:
-            """Say why the answer cannot be read, and keep it for a person to read."""
+            """Keep the answer for a person to read, then say why it cannot be read."""
+            # Saved before it is read: an answer that breaks the core raises here.
+            if answers_folder:
+                _save(answers_folder, model, answer, report)
             try:
                 _candidates(checkout, scope.head_commit, model, answer)
             except ModelError as error:
                 report(f"{model} was asked again: {error}")
                 if answers_folder:
-                    _save(answers_folder, f"{model}.first-answer", answer, report)
+                    _keep_as_first_answer(answers_folder, model, report)
                 return str(error)
             return ""
 
@@ -125,6 +132,14 @@ def _save(folder: Path, name: str, answer: str, report: Report) -> None:
         save_answer(folder, name, without_model_keys(answer))
     except (OSError, ValueError) as error:
         report(f"{name}'s answer could not be saved: {error}")
+
+
+def _keep_as_first_answer(folder: Path, model: str, report: Report) -> None:
+    """Rename the saved answer, so the second answer does not take its place."""
+    try:
+        rename_to_first_answer(folder, model)
+    except OSError as error:
+        report(f"{model}'s first answer was not renamed: {error}")
 
 
 def counted(number: int, noun: str) -> str:

@@ -205,6 +205,46 @@ def test_each_answer_is_saved_as_returned_also_when_the_review_does_not_complete
     }
 
 
+def test_a_first_answer_with_no_second_is_saved_once_as_the_first_answer(
+    repo: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    scope = _change(repo)
+    folder = tmp_path_factory.mktemp("out") / "findings.answers"
+    models = MadeUpModels(
+        {"model-a": ["I found nothing.", ModelError("the server was busy")]}
+    )
+    result = review_change(
+        repo,
+        scope,
+        replace(SETTINGS, reviewers=("model-a",)),
+        Spending(5),
+        models,
+        answers_folder=folder,
+    )
+    assert "the server was busy" in result.not_completed_reason
+    saved = {file.name: file.read_text() for file in folder.iterdir()}
+    assert saved == {"model-a.first-answer.txt": "I found nothing."}
+
+
+def test_an_answer_that_breaks_the_core_is_saved(
+    repo: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    scope = _change(repo)
+    folder = tmp_path_factory.mktemp("out") / "findings.answers"
+    answer = '{"findings": [{"path": "a\\u0000b", "title": "t"}]}'
+    result = review_change(
+        repo,
+        scope,
+        replace(SETTINGS, reviewers=("model-a",)),
+        Spending(5),
+        MadeUpModels({"model-a": [answer]}),
+        answers_folder=folder,
+    )
+    assert "its answer broke the core" in result.not_completed_reason
+    saved = {file.name: file.read_text() for file in folder.iterdir()}
+    assert saved == {"model-a.txt": answer}
+
+
 def test_an_answer_that_cannot_be_saved_does_not_stop_the_review(
     repo: Path, tmp_path_factory: pytest.TempPathFactory
 ) -> None:
