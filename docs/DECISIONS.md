@@ -455,3 +455,21 @@ built.
 - Rejected or not built: asking the reviewer again from the start, which pays for that
   reviewer twice against the cap. One more turn in the same conversation that asks for
   only the JSON object. A parser that accepts text around the object.
+
+### 2026-12-05: a reviewer whose answer cannot be read is asked once more, and its answers are uploaded
+
+- Why: the failure has happened three times, on pull requests of other projects, each
+  time with a different reviewer model, and each stopped a paid review with no
+  findings. No answer could be read afterwards, because GitHub kept only the findings
+  file. The answers folder is now a second artifact, so the next failure can be read.
+  The stop reason OpenRouter gives is checked first, so an answer cut off at the output
+  limit is reported as such and is not asked for again. Any other answer with a problem
+  is sent back once, in the same conversation, with the problem named. This replaces
+  the entry of 2026-12-05, "a reviewer whose answer is not the JSON object asked for
+  is not asked again", and "uploading the folder on GitHub" as not built in the entry
+  of 2026-12-04 on saved answers.
+- Rejected or not built: asking the reviewer again from the start, which pays for all
+  of its turns twice. A second ask after a stop at the output limit. A parser that
+  accepts text around the object, until a saved answer shows that as the cause. The
+  same second ask for the verifier, whose unreadable answer already ends as a
+  suggestion and does not stop the review.

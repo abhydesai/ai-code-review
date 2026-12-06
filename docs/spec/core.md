@@ -48,8 +48,13 @@ prints PASS or FAIL with the reasons, and exits with 0 or 1.
   `pytest.ini` beside a `pyproject.toml` with pytest settings is flagged, because it
   takes over from them. A skip that was only moved, a test that was renamed and a test
   that moved to another file are not flagged.
-- Review. A reviewer whose answer is not the JSON object asked for, or holds a finding
-  without a path or a title, counts as not answering.
+- Review. A reviewer whose answer is empty, is not the JSON object asked for, or holds
+  a finding without a path or a title is asked once more, in the same conversation,
+  with the problem named. Its first answer is saved beside its second, as
+  `<model>.first-answer.txt`. If the second answer has a problem too, the reviewer
+  counts as not answering. A reviewer that OpenRouter reports as stopped by its output
+  limit, by a content filter or by an error counts as not answering and is not asked
+  again. A model key in a saved answer is replaced by the variable's name.
 - Merge. Two candidates are the same defect when they are about the same line of the
   same file.
 - Test runs. A copy of the code holds only committed files, written with

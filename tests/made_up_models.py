@@ -28,11 +28,20 @@ class MadeUpModels:
         prompt: str,
         tools: Sequence[Tool],
         spending: Spending,
+        problem_with: Callable[[str], str] | None = None,
     ) -> str:
         spending.refuse_past_the_cap()
         with self._lock:
             self.asked.append((provider, model))
             self.prompts.append(prompt)
+        said = self._next_answer(model, tools, spending)
+        # As the real call does, an answer with a problem is asked for once more.
+        if problem_with and problem_with(said) and self.answers.get(model):
+            said = self._next_answer(model, tools, spending)
+        return said
+
+    def _next_answer(self, model: str, tools: Sequence[Tool], spending: Spending) -> str:
+        with self._lock:
             if not self.answers.get(model):
                 raise ModelError("no answer")
             answer = self.answers[model].pop(0)

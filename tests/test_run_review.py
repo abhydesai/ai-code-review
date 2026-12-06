@@ -402,3 +402,54 @@ def test_a_review_that_asks_no_reviewer_keeps_the_answers_saved_earlier(
     base = _base(repo)
     run_review(repo, base, base, ask=MadeUpModels({}), answers_folder=folder)
     assert [saved.name for saved in folder.iterdir()] == ["model-a.txt"]
+
+
+def test_a_reviewer_whose_first_answer_cannot_be_read_is_asked_again_and_both_are_saved(
+    repo: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    folder = tmp_path_factory.mktemp("out") / "findings.answers"
+    base = _base(repo)
+    head = commit_files(repo, {"notes.md": "A note.\n"})
+    models = MadeUpModels({"model-a": ["I found nothing.", findings_answer()]})
+    lines: list[str] = []
+    file = run_review(
+        repo, base, head, ask=models, report=lines.append, answers_folder=folder
+    )
+    assert file.completed
+    assert any("model-a was asked again" in line for line in lines)
+    assert (folder / "model-a.first-answer.txt").read_text() == "I found nothing."
+    assert json.loads((folder / "model-a.txt").read_text()) == {"findings": []}
+
+
+def test_a_reviewer_whose_second_answer_cannot_be_read_leaves_the_review_not_completed(
+    repo: Path,
+) -> None:
+    base = _base(repo)
+    head = commit_files(repo, {"notes.md": "A note.\n"})
+    models = MadeUpModels({"model-a": ["", "Still no JSON."]})
+    file = run_review(repo, base, head, ask=models)
+    assert not file.completed
+    assert "not the JSON object asked for" in file.not_completed_reason
+    assert models.answers["model-a"] == []
+
+
+def test_a_reviewer_with_an_empty_answer_is_reported_as_such(repo: Path) -> None:
+    base = _base(repo)
+    head = commit_files(repo, {"notes.md": "A note.\n"})
+    file = run_review(repo, base, head, ask=MadeUpModels({"model-a": [""]}))
+    assert "model-a did not answer: its answer was empty" in file.not_completed_reason
+
+
+def test_a_model_key_in_a_reviewers_answer_is_replaced_in_the_saved_answer(
+    repo: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    folder = tmp_path_factory.mktemp("out") / "findings.answers"
+    base = _base(repo)
+    head = commit_files(repo, {"notes.md": "A note.\n"})
+    answer = json.dumps({"findings": [], "note": "made-up-openrouter-key"})
+    run_review(
+        repo, base, head, ask=MadeUpModels({"model-a": [answer]}), answers_folder=folder
+    )
+    saved = (folder / "model-a.txt").read_text()
+    assert "made-up-openrouter-key" not in saved
+    assert "[OPENROUTER_API_KEY]" in saved

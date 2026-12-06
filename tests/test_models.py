@@ -380,3 +380,81 @@ def test_a_key_that_is_not_in_the_environment_is_read_from_the_env_file(
     server = Server(_openrouter({"role": "assistant", "content": "done"}))
     ask_model(OPENROUTER, "a/model", "s", "p", [], Spending(1), server)
     assert server.headers[0] == {"authorization": "Bearer from-the-file"}
+
+
+def _wants_json(answer: str) -> str:
+    return "" if answer.startswith("{") else "it was not JSON"
+
+
+def test_an_openrouter_answer_with_a_problem_is_sent_back_once_with_the_problem() -> None:
+    server = Server(
+        _openrouter({"role": "assistant", "content": "Here it is."}),
+        _openrouter({"role": "assistant", "content": '{"ok": 1}'}, cost=0.02),
+    )
+    spending = Spending(cap_usd=1)
+    answer = ask_model(
+        OPENROUTER, "a/model", "s", "p", [], spending, server, problem_with=_wants_json
+    )
+    assert answer == '{"ok": 1}'
+    earlier, asked_again = server.requests[1]["messages"][-2:]
+    assert earlier == {"role": "assistant", "content": "Here it is."}
+    assert asked_again["role"] == "user"
+    assert "it was not JSON" in asked_again["content"]
+    assert spending.spent_usd == pytest.approx(0.03)
+
+
+def test_an_anthropic_answer_with_a_problem_is_sent_back_once_with_the_problem() -> None:
+    server = Server(
+        _anthropic([{"type": "text", "text": "Here it is."}], "end_turn"),
+        _anthropic([{"type": "text", "text": '{"ok": 1}'}], "end_turn"),
+    )
+    answer = ask_model(
+        ANTHROPIC,
+        "claude-opus-5-5",
+        "s",
+        "p",
+        [],
+        Spending(100),
+        server,
+        problem_with=_wants_json,
+    )
+    assert answer == '{"ok": 1}'
+    earlier, asked_again = server.requests[1]["messages"][-2:]
+    assert earlier == {"role": "assistant", "content": "Here it is."}
+    assert "it was not JSON" in asked_again["content"]
+
+
+def test_an_empty_answer_is_not_sent_back_as_a_message_of_its_own() -> None:
+    server = Server(
+        _openrouter({"role": "assistant", "content": None}),
+        _openrouter({"role": "assistant", "content": "{}"}),
+    )
+    ask_model(
+        OPENROUTER, "a/model", "s", "p", [], Spending(1), server, problem_with=_wants_json
+    )
+    roles = [message["role"] for message in server.requests[1]["messages"]]
+    assert roles == ["system", "user", "user"]
+
+
+def test_a_second_answer_with_a_problem_is_returned_without_a_third_ask() -> None:
+    server = Server(
+        _openrouter({"role": "assistant", "content": "First."}),
+        _openrouter({"role": "assistant", "content": "Second."}),
+    )
+    answer = ask_model(
+        OPENROUTER, "a/model", "s", "p", [], Spending(1), server, problem_with=_wants_json
+    )
+    assert answer == "Second."
+    assert len(server.requests) == 2
+
+
+@pytest.mark.parametrize("stopped", ["length", "content_filter", "error"])
+def test_an_openrouter_model_that_stops_without_an_answer_is_an_error_and_is_paid_for(
+    stopped: str,
+) -> None:
+    reply = _openrouter({"role": "assistant", "content": '{"findings": ['})
+    reply["choices"][0]["finish_reason"] = stopped
+    spending = Spending(cap_usd=1)
+    with pytest.raises(ModelError, match=f"stopped without an answer: {stopped}"):
+        ask_model(OPENROUTER, "a/model", "s", "p", [], spending, Server(reply))
+    assert spending.spent_usd == pytest.approx(0.01)

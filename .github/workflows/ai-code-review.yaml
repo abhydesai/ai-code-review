@@ -158,6 +158,16 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
 
+      # Its own artifact, because the next review expects one file in the one above.
+      - name: Keep the reviewers' answers
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ai-code-review-answers-pr-${{ steps.request.outputs.number }}
+          path: findings.answers/
+          if-no-files-found: ignore
+          overwrite: true
+
   # Runs when the review job failed too, so that the commit still gets a status.
   gate:
     needs: review

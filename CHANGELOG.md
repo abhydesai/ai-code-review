@@ -3,6 +3,20 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.5.3
+
+- A reviewer whose answer cannot be read is asked once more, in the same conversation,
+  with the problem named. The review stops as not completed only when the second
+  answer cannot be read either. The first answer is saved beside the second, as
+  `<model>.first-answer.txt`.
+- A reviewer that stopped at its output limit, at a content filter or on an error is
+  reported with that reason, for example "stopped without an answer: length". It was
+  reported as an answer that was not the JSON object asked for. An empty answer is
+  reported as empty.
+- On GitHub, the reviewers' answers are kept as a second artifact of the run,
+  `ai-code-review-answers-pr-<number>`. A model key in a saved answer is replaced by
+  the variable's name.
+
 ## 2026.12.5.2
 
 - A model key written in an escaped form, as Python or JSON writes it, is also

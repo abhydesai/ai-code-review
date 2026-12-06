@@ -165,6 +165,7 @@ def test_a_test_run_a_reviewer_asked_for_that_cannot_be_made_stops_the_review(
         prompt: str,
         tools: Sequence[Tool],
         spending: Spending,
+        problem_with: object = None,
     ) -> str:
         if model == "model-a":
             raise CannotRunTests("no-such-runner could not be started")
@@ -199,6 +200,7 @@ def test_each_answer_is_saved_as_returned_also_when_the_review_does_not_complete
     saved = {file.name: file.read_text() for file in folder.iterdir()}
     assert saved == {
         "lab_model-a.txt": '{"findings": []}',
+        "model-c.first-answer.txt": "I found nothing.",
         "model-c.txt": "I found nothing.",
     }
 

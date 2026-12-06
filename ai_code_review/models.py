@@ -27,6 +27,12 @@ MAX_OUTPUT_TOKENS = 16000
 MAX_TURNS = 40
 REQUEST_SECONDS = 600
 ATTEMPTS = 3
+# The reasons OpenRouter gives when a model ended with no usable answer.
+STOPPED_WITHOUT_AN_ANSWER = ("length", "content_filter", "error")
+ASK_AGAIN = (
+    "Your last answer could not be used. The problem: {problem}. "
+    "Answer again with one JSON object and nothing else."
+)
 
 # What code can raise when a model hands it a value of the wrong kind or shape.
 BROKEN_BY_WHAT_IT_WAS_GIVEN = (
@@ -90,8 +96,13 @@ def ask_model(
     tools: Sequence[Tool],
     spending: Spending,
     send: Send | None = None,
+    problem_with: Callable[[str], str] | None = None,
 ) -> str:
-    """Ask the model, run the tools it calls until it answers, and return its answer."""
+    """Ask the model, run the tools it calls until it answers, and return its answer.
+
+    `problem_with` says what is wrong with an answer, or nothing. An answer with a
+    problem is sent back once with the problem, and the next answer is returned.
+    """
     send = send or post_json
     key = read_model_key(_KEY_NAMES[provider])
     turn = _openrouter_turn if provider == OPENROUTER else _anthropic_turn
@@ -99,8 +110,16 @@ def ask_model(
     for _ in range(MAX_TURNS):
         spending.refuse_past_the_cap()
         answer = turn(model, system, messages, tools, spending, key, send)
-        if answer is not None:
+        if answer is None:
+            continue
+        problem = problem_with(answer) if problem_with else ""
+        if not problem:
             return answer
+        problem_with = None
+        # An empty message is refused by some servers, so an empty answer is left out.
+        if answer.strip():
+            messages.append({"role": "assistant", "content": answer})
+        messages.append({"role": "user", "content": ASK_AGAIN.format(problem=problem)})
     raise ModelError(f"{model} was still calling tools after {MAX_TURNS} turns")
 
 
@@ -233,6 +252,7 @@ def _openrouter_turn(
         cost = reply["usage"]["cost"]
         message = reply["choices"][0]["message"]
         calls = message.get("tool_calls") or []
+        stopped = reply["choices"][0].get("finish_reason")
     except (KeyError, IndexError, TypeError, AttributeError) as error:
         said = json.dumps(reply.get("error", "no answer and no cost"))
         said = without_model_keys(said)[:300]
@@ -241,6 +261,8 @@ def _openrouter_turn(
         raise ModelError(f"OpenRouter did not report what the call to {model} cost")
     spending.add(cost, model)
     if not calls:
+        if stopped in STOPPED_WITHOUT_AN_ANSWER:
+            raise ModelError(f"{model} stopped without an answer: {stopped}")
         return message.get("content") or ""
     messages.append(message)
     for call in calls:

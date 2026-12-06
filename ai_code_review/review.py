@@ -13,6 +13,7 @@ from ai_code_review.models import (
     Spending,
     ask_model,
     read_json_answer,
+    without_model_keys,
 )
 from ai_code_review.run_git import run_git
 from ai_code_review.saved_answers import empty_answers_folder, save_answer
@@ -65,8 +66,28 @@ def review_change(
             *file_tools(checkout, scope.head_commit),
             run_test_tool(checkout, scope.merge_base, scope.head_commit, settings),
         )
+
+        def problem_with(answer: str) -> str:
+            """Say why the answer cannot be read, and keep it for a person to read."""
+            try:
+                _candidates(checkout, scope.head_commit, model, answer)
+            except ModelError as error:
+                report(f"{model} was asked again: {error}")
+                if answers_folder:
+                    _save(answers_folder, f"{model}.first-answer", answer, report)
+                return str(error)
+            return ""
+
         try:
-            answer = ask(OPENROUTER, model, system, prompt, tools, spending)
+            answer = ask(
+                OPENROUTER,
+                model,
+                system,
+                prompt,
+                tools,
+                spending,
+                problem_with=problem_with,
+            )
             if answers_folder:
                 _save(answers_folder, model, answer, report)
             found = _candidates(checkout, scope.head_commit, model, answer)
@@ -97,12 +118,13 @@ def review_change(
     return ReviewResult(candidates=tuple(candidates))
 
 
-def _save(folder: Path, model: str, answer: str, report: Report) -> None:
+def _save(folder: Path, name: str, answer: str, report: Report) -> None:
     """Save a reviewer's answer; a save that fails is reported and stops nothing."""
     try:
-        save_answer(folder, model, answer)
+        # On GitHub the folder is uploaded, so a key is replaced here as in a reason.
+        save_answer(folder, name, without_model_keys(answer))
     except (OSError, ValueError) as error:
-        report(f"{model}'s answer could not be saved: {error}")
+        report(f"{name}'s answer could not be saved: {error}")
 
 
 def counted(number: int, noun: str) -> str:
@@ -128,6 +150,8 @@ def _candidates(
     checkout: Path, head_commit: str, model: str, answer: str
 ) -> tuple[Candidate, ...]:
     """Turn one reviewer's answer into candidates, each tied to its line at head."""
+    if not answer.strip():
+        raise ModelError("its answer was empty")
     data = read_json_answer(answer)
     items = data.get("findings") if data else None
     if not isinstance(items, list):

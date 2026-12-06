@@ -56,7 +56,7 @@ artifacts, and `pull-requests: read`.
    in its environment.
 8. Uploads the findings file as the artifact `ai-code-review-findings-pr-<number>`,
    whether or not the review completed. The reviewers' answers that `run` saves beside
-   it are not uploaded.
+   it are uploaded as a second artifact, `ai-code-review-answers-pr-<number>`.
 
 ## The containers for test runs
 
