@@ -237,8 +237,8 @@ built.
 
 - Why: GitHub refuses a comment on a line the diff does not show. The body takes one
   call that is known to work, and each entry links to its line.
-- Rejected or not built: a comment on the file. Two of the four models in the design
-  panel chose it, and both marked the API's behavior as unverified.
+- Rejected or not built: a comment on the file. Two of the four draft designs chose it,
+  and both marked the API's behavior as unverified.
 
 ### 2026-12-04: only pull requests into the default branch are reviewed
 
@@ -259,7 +259,7 @@ built.
   critical.
 - Rejected or not built: service containers, and a project's own image.
 
-### 2026-12-04: the design of the GitHub wrapper, merged from a first design and a four-model panel
+### 2026-12-04: the design of the GitHub wrapper, merged from a first design and four draft designs
 
 - Why: the owner approved the design in `docs/work/github-wrapper.md`. Its choices: the
   check is a commit status set by an API call, because a job inside a called workflow
@@ -446,3 +446,12 @@ built.
   the review. More than one further post. Trying the other calls to GitHub again,
   because none of them has failed in this way. A wait before looking, which would cover
   a review GitHub keeps after its error answer.
+
+### 2026-12-05: a reviewer whose answer is not the JSON object asked for is not asked again
+
+- Why: it has happened once, on a pull request of another project, where
+  `google/gemini-4-carbon` returned an answer the core could not read. The saved answer
+  was not looked at, so the cause is not known, and the right fix depends on it.
+- Rejected or not built: asking the reviewer again from the start, which pays for that
+  reviewer twice against the cap. One more turn in the same conversation that asks for
+  only the JSON object. A parser that accepts text around the object.
