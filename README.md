@@ -57,13 +57,16 @@ You need Python 3.12 or later, `uv` and `git`.
 ```
 git clone https://github.com/abhydesai/ai-code-review.git
 cd ai-code-review
-uv sync
 cp .env.example .env
+uv tool install --editable .
 ```
 
 Then put two keys in `.env`: `OPENROUTER_API_KEY` for the reviewers and
 `ANTHROPIC_API_KEY` for the verifier. Git ignores `.env`. The keys can also be set in the
 environment.
+
+The last command puts `ai-code-review` on your path, so it can be run from any folder. It
+runs the code in this folder and reads the keys from this folder's `.env`.
 
 By default the reviewers are `openai/gpt-6.2-sol`, `google/gemini-4-carbon` and
 `moonshotai/kimi-k3.1-pro`, and the verifier is `claude-opus-5-5`. A review sends the diff
@@ -74,28 +77,34 @@ cap for one review.
 
 ## Review a change
 
-Run these from this repo's folder. `--checkout` is the project to review, `--base` is the
-commit or branch the change starts from, and `--head` is the commit to review (`HEAD` when
-left out).
+Run these from the folder of the project to review. `--base` is the commit or branch the
+change starts from, and `--head` is the commit to review (`HEAD` when left out). The
+review reads commits, so commit the change first.
 
 ```
-uv run ai-code-review run --checkout ~/code/my-project --base main --out findings.json
-uv run ai-code-review gate --checkout ~/code/my-project --findings findings.json
+cd ~/code/my-project
+ai-code-review run --base main
+ai-code-review gate
 ```
 
-`run` prints a line as each step ends, then the findings, and writes the findings file.
-It exits with 0 when the review completed, with or without criticals.
+`run` prints a line as each step ends, then the findings, and writes the findings file,
+`findings.json` in the project's folder. It exits with 0 when the review completed, with
+or without criticals.
 
 `run` also saves each reviewer's answer, as the model returned it, in a folder beside the
-findings file: `findings.answers/` for `findings.json`. A review that stops before it
-completes reports no new findings, and this folder holds what the reviewers that answered
-returned. These answers are not checked.
+findings file, `findings.answers/`. A review that stops before it completes reports no new
+findings, and this folder holds what the reviewers that answered returned. These answers
+are not checked. Add `findings.json` and `findings.answers/` to the project's
+`.gitignore`.
 
 `gate` prints PASS or FAIL with the reasons. It passes only when the review completed, no
 critical is open, and the change has not reached the round cap.
 
-After a fix, run both again with the same `--out`. The findings file of one review is the
-input of the next: it carries the open criticals, the count of rounds and the cost so far.
+After a fix, run both again. The findings file of one review is the input of the next: it
+carries the open criticals, the count of rounds and the cost so far.
+
+`--out` on `run` and `--findings` on `gate` name another findings file, and `--checkout`
+names a project in another folder.
 
 By default the program runs a model's test with pytest or Vitest, so the project under
 review needs one of them set up.
@@ -167,11 +176,11 @@ name. A change gets a new version when it alters how a review behaves, so a chan
 documents alone does not.
 
 ```
-uv run ai-code-review --version
+ai-code-review --version
 ```
 
 Each findings file also records the version that wrote it. `CHANGELOG.md` lists what
-changed in each version. To update, run `git pull` and `uv sync` in this repo's folder.
+changed in each version. To update, run `git pull` in this repo's folder.
 
 ## Work on this repo
 
