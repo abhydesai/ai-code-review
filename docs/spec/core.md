@@ -12,9 +12,10 @@ completed, with or without criticals, and with 1 when it did not.
 
 - The last review's findings file is the one given with `--previous`. Without it, `run`
   uses the file at `--out` when it exists and its commit leads to the one under review.
-- The findings file records what the review cost in total and for each model, and
-  the version of the core that wrote it. A findings file in an earlier format is
-  refused.
+- The findings file records what the review cost and how long it took, in total and
+  for each model, and the version of the core that wrote it. A model's time runs from
+  the question to its answer, tool calls included. A findings file in an earlier format
+  is refused; one written before the times were recorded reads with no time.
 - Each reviewer's answer is written, as the model returned it, to a folder named after
   the `--out` file: `findings.answers/` for `findings.json`, one `.txt` file per
   reviewer. The file is written when the answer arrives, before the core reads it, so

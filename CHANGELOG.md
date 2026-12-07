@@ -3,6 +3,14 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.6
+
+- The findings file records how long the review took, in `seconds`, and how long each
+  model took, in `seconds_by_model`. A model's time runs from the question to its
+  answer, with its tool calls and a second ask; the verifier's time adds up over every
+  critical it checked. A findings file written before this version has neither field
+  and reads with no time.
+
 ## 2026.12.5.3
 
 - A reviewer whose answer cannot be read is asked once more, in the same conversation,

@@ -65,12 +65,16 @@ class Tool:
 
 
 class Spending:
-    """What one review has spent across all its model calls, against its cap."""
+    """What one review has spent across all its model calls, against its cap.
+
+    It also adds up how long each model took, since every call already passes it.
+    """
 
     def __init__(self, cap_usd: float) -> None:
         self.cap_usd = cap_usd
         self.spent_usd = 0.0
         self.spent_by_model_usd: dict[str, float] = {}
+        self.seconds_by_model: dict[str, float] = {}
         self._lock = threading.Lock()
 
     def add(self, cost_usd: float, model: str) -> None:
@@ -79,6 +83,12 @@ class Spending:
             self.spent_usd += cost_usd
             earlier = self.spent_by_model_usd.get(model, 0.0)
             self.spent_by_model_usd[model] = earlier + cost_usd
+
+    def add_seconds(self, seconds: float, model: str) -> None:
+        """Record how long one question to a model took, its tool calls included."""
+        with self._lock:
+            earlier = self.seconds_by_model.get(model, 0.0)
+            self.seconds_by_model[model] = earlier + seconds
 
     def refuse_past_the_cap(self) -> None:
         """Stop the next call once the cap is reached."""
@@ -107,20 +117,26 @@ def ask_model(
     key = read_model_key(_KEY_NAMES[provider])
     turn = _openrouter_turn if provider == OPENROUTER else _anthropic_turn
     messages: list[dict[str, Any]] = [{"role": "user", "content": prompt}]
-    for _ in range(MAX_TURNS):
-        spending.refuse_past_the_cap()
-        answer = turn(model, system, messages, tools, spending, key, send)
-        if answer is None:
-            continue
-        problem = problem_with(answer) if problem_with else ""
-        if not problem:
-            return answer
-        problem_with = None
-        # An empty message is refused by some servers, so an empty answer is left out.
-        if answer.strip():
-            messages.append({"role": "assistant", "content": answer})
-        messages.append({"role": "user", "content": ASK_AGAIN.format(problem=problem)})
-    raise ModelError(f"{model} was still calling tools after {MAX_TURNS} turns")
+    started = time.monotonic()
+    try:
+        for _ in range(MAX_TURNS):
+            spending.refuse_past_the_cap()
+            answer = turn(model, system, messages, tools, spending, key, send)
+            if answer is None:
+                continue
+            problem = problem_with(answer) if problem_with else ""
+            if not problem:
+                return answer
+            problem_with = None
+            # Some servers refuse an empty message, so an empty answer is left out.
+            if answer.strip():
+                messages.append({"role": "assistant", "content": answer})
+            asked_again = ASK_AGAIN.format(problem=problem)
+            messages.append({"role": "user", "content": asked_again})
+        raise ModelError(f"{model} was still calling tools after {MAX_TURNS} turns")
+    finally:
+        # A question that failed took time too, so it is counted.
+        spending.add_seconds(time.monotonic() - started, model)
 
 
 def read_json_answer(text: str) -> dict[str, Any] | None:

@@ -56,6 +56,8 @@ COMPLETED = FindingsFile(
     cost_usd=0.4,
     pull_request_cost_usd=0.4,
     cost_by_model_usd={"openai/gpt-6.2-sol": 0.3, "claude-opus-5-5": 0.1},
+    seconds=95.0,
+    seconds_by_model={"openai/gpt-6.2-sol": 80.0, "claude-opus-5-5": 12.5},
     findings=(SUGGESTION, CRITICAL),
 )
 
@@ -129,6 +131,9 @@ def test_a_review_that_did_not_complete_must_say_why() -> None:
         lambda data: data.update(cost_by_model_usd=[0.4]),
         lambda data: data.update(cost_by_model_usd={"a/model": "free"}),
         lambda data: data.update(cost_by_model_usd={"a/model": -1}),
+        lambda data: data.update(seconds=-1),
+        lambda data: data.update(seconds_by_model={"a/model": "slow"}),
+        lambda data: data.update(seconds_by_model={"a/model": -1}),
         lambda data: data.update(last_reviewed_commit="another"),
         lambda data: data["findings"].append(data["findings"][0]),
         lambda data: data["findings"][0].update(kind="blocker"),
@@ -147,6 +152,13 @@ def test_a_findings_file_that_is_not_well_formed_is_refused(change: Any) -> None
     change(data)
     with pytest.raises(FindingsError):
         parse_findings_file(data)
+
+
+def test_a_findings_file_written_before_models_were_timed_reads_with_no_time() -> None:
+    data = _as_written(COMPLETED)
+    del data["seconds"], data["seconds_by_model"]
+    older = replace(COMPLETED, seconds=0.0, seconds_by_model={})
+    assert parse_findings_file(data) == older
 
 
 @pytest.mark.parametrize("text", [None, "", "not json", "[]", '{"format": 1}'])

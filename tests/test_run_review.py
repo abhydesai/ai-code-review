@@ -86,6 +86,8 @@ def test_a_defect_shown_by_a_reproduction_is_an_open_critical_and_fails_the_gate
     assert (file.completed, file.rounds, file.base_commit) == (True, 1, base)
     assert file.cost_usd == pytest.approx(0.2)
     assert file.cost_by_model_usd == pytest.approx({"model-a": 0.1, VERIFIER: 0.1})
+    assert file.seconds_by_model == pytest.approx({"model-a": 2.0, VERIFIER: 2.0})
+    assert file.seconds > 0
     assert not _passes(repo, file)
 
 
