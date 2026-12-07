@@ -1,5 +1,6 @@
 """Runs one review of a change from start to end and returns its findings file."""
 
+import time
 from pathlib import Path
 
 from ai_code_review import VERSION
@@ -46,6 +47,7 @@ def run_review(
     `report` is given a line as each step ends, for a person watching the review.
     Each reviewer's answer is saved in `answers_folder`.
     """
+    started = time.monotonic()
     base_commit, head_commit = commit_id(checkout, base), commit_id(checkout, head)
     if not base_commit or not head_commit:
         raise ScopeError(f"{base} or {head} is not a commit in {checkout}")
@@ -110,6 +112,8 @@ def run_review(
         cost_usd=spending.spent_usd,
         pull_request_cost_usd=spent_before + spending.spent_usd,
         cost_by_model_usd=dict(spending.spent_by_model_usd),
+        seconds=time.monotonic() - started,
+        seconds_by_model=dict(spending.seconds_by_model),
         suggestions_left_out=suggestions_left_out,
         pre_existing_left_out=pre_existing_left_out,
         findings=kept,

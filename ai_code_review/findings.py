@@ -76,6 +76,8 @@ class FindingsFile:
     cost_usd: float = 0.0
     pull_request_cost_usd: float = 0.0
     cost_by_model_usd: dict[str, float] = field(default_factory=dict)
+    seconds: float = 0.0
+    seconds_by_model: dict[str, float] = field(default_factory=dict)
     suggestions_left_out: int = 0
     pre_existing_left_out: int = 0
     findings: tuple[Finding, ...] = ()
@@ -134,15 +136,19 @@ def parse_findings_file(data: object) -> FindingsFile:
     if not isinstance(data, dict) or data.get("format") != FORMAT:
         raise FindingsError(f"a findings file is an object with format {FORMAT}")
     content = {name: value for name, value in data.items() if name != "format"}
+    # A file written before the core timed the models has no times; it reads as zero.
+    content.setdefault("seconds", 0.0)
+    content.setdefault("seconds_by_model", {})
     values = _values(FindingsFile, content, "the findings file")
     if not isinstance(values["findings"], list):
         raise FindingsError("findings must be a list")
-    costs = values["cost_by_model_usd"]
-    if not isinstance(costs, dict) or not all(
-        isinstance(cost, int | float) and not isinstance(cost, bool)
-        for cost in costs.values()
-    ):
-        raise FindingsError("cost_by_model_usd must give a number for each model")
+    for name in ("cost_by_model_usd", "seconds_by_model"):
+        by_model = values[name]
+        if not isinstance(by_model, dict) or not all(
+            isinstance(number, int | float) and not isinstance(number, bool)
+            for number in by_model.values()
+        ):
+            raise FindingsError(f"{name} must give a number for each model")
     values["findings"] = tuple(_parse_finding(item) for item in values["findings"])
     file = FindingsFile(**values)
     check_findings_file(file)
@@ -168,9 +174,11 @@ def check_findings_file(file: FindingsFile) -> None:
         file.suggestions_left_out,
         file.pre_existing_left_out,
         *file.cost_by_model_usd.values(),
+        file.seconds,
+        *file.seconds_by_model.values(),
     )
     if min(counts) < 0:
-        raise FindingsError("a count or a cost must not be negative")
+        raise FindingsError("a count, a cost or a time must not be negative")
     ids = [finding.id for finding in file.findings]
     if len(set(ids)) != len(ids):
         raise FindingsError("two findings have the same id")

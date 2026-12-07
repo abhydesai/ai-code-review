@@ -118,6 +118,31 @@ def test_an_anthropic_model_gets_its_tool_result_back_with_its_whole_reply() -> 
     assert spending.spent_usd == pytest.approx(2 * (4.0 + 2.0))
 
 
+def test_a_models_time_covers_its_tool_calls_and_counts_a_question_that_failed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = [100.0]
+    monkeypatch.setattr(models.time, "monotonic", lambda: clock[0])
+
+    def slow_echo(arguments: dict[str, Any]) -> str:
+        clock[0] += 30.0
+        return "said"
+
+    slow = Tool("echo", "Say it back.", ECHO.parameters, slow_echo)
+    server = Server(
+        _openrouter_tool_call("hello"),
+        _openrouter({"role": "assistant", "content": "done"}),
+        {"error": {"message": "no such model"}},
+    )
+    spending = Spending(cap_usd=1)
+    ask_model(OPENROUTER, "a/model", "s", "p", [slow], spending, server)
+    clock[0] += 7.0
+    assert spending.seconds_by_model == pytest.approx({"a/model": 30.0})
+    with pytest.raises(ModelError):
+        ask_model(OPENROUTER, "b/model", "s", "p", [], spending, server)
+    assert spending.seconds_by_model == pytest.approx({"a/model": 30.0, "b/model": 0.0})
+
+
 def test_cached_tokens_are_costed_at_their_own_prices() -> None:
     usage = {
         "input_tokens": 0,

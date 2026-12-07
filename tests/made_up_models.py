@@ -13,9 +13,15 @@ Answer = str | dict[str, Any] | Exception | Callable[[Sequence[Tool]], str]
 class MadeUpModels:
     """Gives each model its scripted answers in turn, and records who was asked."""
 
-    def __init__(self, answers: dict[str, list[Answer]], cost_usd: float = 0.1) -> None:
+    def __init__(
+        self,
+        answers: dict[str, list[Answer]],
+        cost_usd: float = 0.1,
+        seconds: float = 2.0,
+    ) -> None:
         self.answers = {model: list(given) for model, given in answers.items()}
         self.cost_usd = cost_usd
+        self.seconds = seconds
         self.asked: list[tuple[str, str]] = []
         self.prompts: list[str] = []
         self._lock = threading.Lock()
@@ -34,6 +40,8 @@ class MadeUpModels:
         with self._lock:
             self.asked.append((provider, model))
             self.prompts.append(prompt)
+        # As the real call does, the time is counted once per question.
+        spending.add_seconds(self.seconds, model)
         said = self._next_answer(model, tools, spending)
         # As the real call does, an answer with a problem is asked for once more.
         if problem_with and problem_with(said) and self.answers.get(model):
