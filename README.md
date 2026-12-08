@@ -68,8 +68,8 @@ environment.
 The last command puts `ai-code-review` on your path, so it can be run from any folder. It
 runs the code in this folder and reads the keys from this folder's `.env`.
 
-By default the reviewers are `openai/gpt-6.2-sol`, `google/gemini-4-carbon` and
-`moonshotai/kimi-k3.1-pro`, and the verifier is `claude-opus-5-5`. A review sends the diff
+By default the reviewers are `openai/gpt-6.2-sol-pro`, `google/gemini-4-carbon`,
+`moonshotai/kimi-k3.1-pro` and `qwen/qwen4-max`, and the verifier is `claude-opus-5-5`. A review sends the diff
 to each of them.
 
 A review calls paid model APIs. It stops, as not completed, when it reaches the spending

@@ -20,15 +20,16 @@ class Settings:
     """What a project can set. No field can turn off one of the three fixed rules."""
 
     reviewers: tuple[str, ...] = (
-        "openai/gpt-6.2-sol",
+        "openai/gpt-6.2-sol-pro",
         "google/gemini-4-carbon",
         "moonshotai/kimi-k3.1-pro",
+        "qwen/qwen4-max",
     )
     verifier: str = "claude-opus-5-5"
     critical_evidence: tuple[str, ...] = EVIDENCE_KINDS
     round_cap: int = 6
     round_warning: int = 3
-    spending_cap_per_review_usd: float = 2.5
+    spending_cap_per_review_usd: float = 6.0
     spending_cap_per_pull_request_usd: float = 10.0
     max_suggestions_per_round: int = 15
     max_pre_existing_per_round: int = 5
