@@ -3,6 +3,13 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.7
+
+- `run` and `gate` read `.ai-code-review.toml` from the checkout as it is on disk, with
+  uncommitted edits, in place of the base commit. `--settings <file>` names another
+  file. On GitHub the workflow checks out the default branch, so a pull request still
+  cannot change its own review.
+
 ## 2026.12.6
 
 - The findings file records how long the review took, in `seconds`, and how long each

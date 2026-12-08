@@ -1,4 +1,4 @@
-"""Reads a project's review settings from its base commit and fills in the defaults."""
+"""Reads a project's review settings from a file or a commit and fills in the defaults."""
 
 import tomllib
 from dataclasses import dataclass, fields
@@ -45,6 +45,20 @@ def read_settings(checkout: Path, base_commit: str) -> Settings:
         raise SettingsError(f"{base_commit} is not a commit in {checkout}")
     failed, text = run_git(checkout, "show", f"{base_commit}:{SETTINGS_FILE}")
     return Settings() if failed else parse_settings(text)
+
+
+def read_settings_file(path: Path, required: bool = False) -> Settings:
+    """Return the settings in the file at `path`; the defaults when it is not there.
+
+    A run on a person's machine reads the file on disk, so the person can change the
+    settings without a commit. The GitHub workflow checks the project out at its
+    default branch, so the file it reads is that branch's and not the change's.
+    """
+    if not path.is_file():
+        if required:
+            raise SettingsError(f"{path} is not a file")
+        return Settings()
+    return parse_settings(path.read_text())
 
 
 def parse_settings(text: str) -> Settings:

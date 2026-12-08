@@ -1,4 +1,4 @@
-"""Tests for reading a project's review settings from its base commit."""
+"""Tests for reading a project's review settings from its base commit or a file."""
 
 import subprocess
 from pathlib import Path
@@ -11,6 +11,7 @@ from ai_code_review.settings import (
     SettingsError,
     parse_settings,
     read_settings,
+    read_settings_file,
 )
 
 
@@ -58,6 +59,17 @@ def test_a_base_that_is_not_a_commit_is_refused(repo: Path) -> None:
     _commit(repo, None)
     with pytest.raises(SettingsError, match="not a commit"):
         read_settings(repo, "no-such-commit")
+
+
+def test_a_settings_file_on_disk_is_read_and_a_missing_one_gives_the_defaults(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / SETTINGS_FILE
+    assert read_settings_file(path) == Settings()
+    with pytest.raises(SettingsError, match="is not a file"):
+        read_settings_file(path, required=True)
+    path.write_text("round_cap = 4\n")
+    assert read_settings_file(path, required=True).round_cap == 4
 
 
 def test_a_setting_the_core_does_not_have_is_refused() -> None:

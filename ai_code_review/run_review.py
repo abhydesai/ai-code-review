@@ -41,8 +41,11 @@ def run_review(
     ask: Ask = ask_model,
     report: Report = report_nothing,
     answers_folder: Path | None = None,
+    settings: Settings | None = None,
 ) -> FindingsFile:
     """Review the change from base to head; `previous` is the last review's file.
+
+    Without `settings`, they are read from the base commit.
 
     `report` is given a line as each step ends, for a person watching the review.
     Each reviewer's answer is saved in `answers_folder`.
@@ -51,7 +54,8 @@ def run_review(
     base_commit, head_commit = commit_id(checkout, base), commit_id(checkout, head)
     if not base_commit or not head_commit:
         raise ScopeError(f"{base} or {head} is not a commit in {checkout}")
-    settings = read_settings(checkout, base_commit)
+    if settings is None:
+        settings = read_settings(checkout, base_commit)
     scope = read_scope(checkout, base_commit, head_commit, settings.excluded_paths)
     weakened = find_weakened_checks(
         checkout, scope.merge_base, head_commit, scope.changes

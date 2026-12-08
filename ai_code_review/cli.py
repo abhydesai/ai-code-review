@@ -15,7 +15,12 @@ from ai_code_review.gate import decide_gate
 from ai_code_review.run_git import commit_id, is_ancestor
 from ai_code_review.run_review import run_review
 from ai_code_review.scope import ScopeError
-from ai_code_review.settings import SettingsError, read_settings
+from ai_code_review.settings import (
+    SETTINGS_FILE,
+    Settings,
+    SettingsError,
+    read_settings_file,
+)
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -41,6 +46,11 @@ def main(arguments: list[str] | None = None) -> int:
     )
     for command in (run, gate):
         command.add_argument("--checkout", type=Path, default=Path("."))
+        command.add_argument(
+            "--settings",
+            type=Path,
+            help=f"the settings file; without it, {SETTINGS_FILE} in the checkout",
+        )
     given = parser.parse_args(arguments)
     try:
         return _run(given) if given.command == "run" else _gate(given)
@@ -67,11 +77,19 @@ def _run(given: argparse.Namespace) -> int:
         previous,
         report=_progress,
         answers_folder=answers_folder,
+        settings=_settings(given),
     )
     write_findings_file(file, given.out)
     print(describe_review(file))
     print(f"\nWritten to {given.out}. The reviewers' answers are in {answers_folder}.")
     return 0 if file.completed else 1
+
+
+def _settings(given: argparse.Namespace) -> Settings:
+    """The settings file named, or the checkout's own one as it is on disk."""
+    if given.settings:
+        return read_settings_file(given.settings, required=True)
+    return read_settings_file(given.checkout / SETTINGS_FILE)
 
 
 def _progress(line: str) -> None:
@@ -85,8 +103,7 @@ def _gate(given: argparse.Namespace) -> int:
     if file.head_commit != commit_id(given.checkout, given.head):
         print(f"FAIL\n- {given.findings} is not a review of {given.head}")
         return 1
-    settings = read_settings(given.checkout, file.base_commit)
-    result = decide_gate(file, settings, given.override_commit)
+    result = decide_gate(file, _settings(given), given.override_commit)
     print("PASS" if result.passed else "FAIL")
     for reason in result.reasons:
         print(f"- {reason}")
