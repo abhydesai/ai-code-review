@@ -485,3 +485,20 @@ built.
   third fixed rule in the entry of 2026-12-03.
 - Rejected or not built: an option to leave one reviewer out of one round; reading the
   settings from the base commit by default with the file on disk only on request.
+
+### 2026-12-08: the default reviewers are four, with `openai/gpt-6.2-sol-pro` in place of `openai/gpt-6.2-sol`
+
+- Why: the user's choice. `qwen/qwen4-max` is added as the fourth, beside
+  `google/gemini-4-carbon` and `moonshotai/kimi-k3.1-pro`. This replaces the list of
+  reviewers in the entry of 2026-12-03 on the three default models; the verifier is
+  unchanged.
+- Rejected or not built: keeping `openai/gpt-6.2-sol` as the default.
+
+### 2026-12-08: the default spending cap for one review is $6
+
+- Why: the user's choice, made with the change to four reviewers and the pro model,
+  which cost more for a round. This replaces the entry of 2026-12-04 that set $2.50.
+  The cap for one pull request across its rounds stays at $10.
+- Rejected or not built: leaving the default at $2.50 and raising it in each project's
+  settings file.
+

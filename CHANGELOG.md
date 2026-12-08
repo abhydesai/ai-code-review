@@ -3,6 +3,15 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.8
+
+- The default reviewers are now `openai/gpt-6.2-sol-pro`, `google/gemini-4-carbon`,
+  `moonshotai/kimi-k3.1-pro` and `qwen/qwen4-max`: `openai/gpt-6.2-sol` is replaced by
+  its pro model, and `qwen/qwen4-max` is added as a fourth. A project that sets
+  `reviewers` in `.ai-code-review.toml` is not affected.
+- The default spending cap for one review is $6. It was $2.50. A project that sets
+  `spending_cap_per_review_usd` is not affected.
+
 ## 2026.12.7
 
 - `run` and `gate` read `.ai-code-review.toml` from the checkout as it is on disk, with
