@@ -189,3 +189,17 @@ def test_run_reads_the_settings_on_disk_and_a_named_file_in_their_place(
     missing = ["--settings", str(tmp_path / "missing.toml")]
     assert cli.main([*arguments, *out, *missing]) == 1
     assert "missing.toml is not a file" in capsys.readouterr().out
+
+
+def test_gate_reads_the_settings_on_disk_as_run_does(
+    repo: Path, tmp_path: Path, capsys: Any
+) -> None:
+    base = commit_files(repo, {".ai-code-review.toml": "round_cap = 6\n"})
+    path = tmp_path / "findings.json"
+    write_findings_file(replace(_file(base, WEAKENED), rounds=2), path)
+    arguments = ["gate", "--findings", str(path), "--checkout", str(repo)]
+    cli.main(arguments)
+    assert "the cap is" not in capsys.readouterr().out
+    (repo / ".ai-code-review.toml").write_text("round_cap = 2\nround_warning = 1\n")
+    assert cli.main(arguments) == 1
+    assert "2 rounds, and the cap is 2" in capsys.readouterr().out

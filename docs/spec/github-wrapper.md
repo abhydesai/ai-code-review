@@ -101,7 +101,10 @@ commit to set a status on.
    with `--override` on a manual start.
 
 The command decides pass or fail itself, with the core's `decide_gate`, and reads
-`.ai-code-review.toml` at the base commit through GitHub's API. Then it:
+`.ai-code-review.toml` at the base commit through GitHub's API. The review job reads
+the file in its checkout of the default branch, so the two read different commits when
+the default branch moved in between; both are the default branch's, not the change's.
+Then it:
 
 - sets the commit status `AI code review` on the head commit: success only when the
   gate passed, failure in every other case. The status links to the workflow run. It

@@ -20,6 +20,7 @@ from ai_code_review.settings import (
     Settings,
     SettingsError,
     read_settings_file,
+    settings_in_checkout,
 )
 
 
@@ -89,7 +90,7 @@ def _settings(given: argparse.Namespace) -> Settings:
     """The settings file named, or the checkout's own one as it is on disk."""
     if given.settings:
         return read_settings_file(given.settings, required=True)
-    return read_settings_file(given.checkout / SETTINGS_FILE)
+    return settings_in_checkout(given.checkout)
 
 
 def _progress(line: str) -> None:

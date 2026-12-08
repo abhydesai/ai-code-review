@@ -15,7 +15,7 @@ from ai_code_review.gate import decide_gate
 from ai_code_review.models import ModelError
 from ai_code_review.run_review import run_review
 from ai_code_review.scope import ScopeError
-from ai_code_review.settings import read_settings
+from ai_code_review.settings import settings_in_checkout
 from ai_code_review.test_runs import TEST_LAUNCHER_VARIABLE
 from tests.made_up_models import MadeUpModels, findings_answer
 from tests.temporary_git_repo import commit_files, start_repo
@@ -69,7 +69,7 @@ def _first_round(repo: Path) -> tuple[str, FindingsFile]:
 
 
 def _passes(repo: Path, file: FindingsFile) -> bool:
-    return decide_gate(file, read_settings(repo, file.base_commit)).passed
+    return decide_gate(file, settings_in_checkout(repo)).passed
 
 
 def test_a_defect_shown_by_a_reproduction_is_an_open_critical_and_fails_the_gate(

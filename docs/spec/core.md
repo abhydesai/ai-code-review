@@ -26,7 +26,8 @@ completed, with or without criticals, and with 1 when it did not.
   an answer that cannot be saved is reported and does not stop the review. The
   verifier's answers are not saved.
 
-`ai-code-review gate --findings <file> [--head <commit>] [--override-commit <commit>]`
+`ai-code-review gate --findings <file> [--head <commit>] [--override-commit <commit>]
+[--settings <file>]`
 prints PASS or FAIL with the reasons, and exits with 0 or 1.
 
 - It fails a findings file that is not a review of the commit given as `--head`.
