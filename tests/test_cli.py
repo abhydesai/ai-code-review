@@ -63,6 +63,7 @@ def test_run_writes_the_findings_file_and_prints_the_open_findings(
         previous: Any,
         report: Any,
         answers_folder: Path,
+        settings: Any,
     ) -> FindingsFile:
         seen.append((checkout, base, head, previous))
         answers_folders.append(answers_folder)
@@ -164,3 +165,41 @@ def test_run_does_not_take_up_a_findings_file_left_by_another_change(
     given = ["--previous", str(tmp_path / "given.json")]
     cli.main(["run", "--base", base, "--checkout", str(repo), "--out", str(out), *given])
     assert seen[1] == left_behind
+
+
+def test_run_reads_the_settings_on_disk_and_a_named_file_in_their_place(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any
+) -> None:
+    base = commit_files(repo, {".ai-code-review.toml": "reviewers = ['a/committed']\n"})
+    (repo / ".ai-code-review.toml").write_text("reviewers = ['a/on-disk']\n")
+    named = tmp_path / "named.toml"
+    named.write_text("reviewers = ['a/named']\n")
+    seen: list[Any] = []
+
+    def run_review(*given: Any, settings: Any, **more: Any) -> FindingsFile:
+        seen.append(settings.reviewers)
+        return _file(base)
+
+    monkeypatch.setattr(cli, "run_review", run_review)
+    arguments = ["run", "--base", base, "--checkout", str(repo)]
+    out = ["--out", str(tmp_path / "findings.json")]
+    assert cli.main([*arguments, *out]) == 0
+    assert cli.main([*arguments, *out, "--settings", str(named)]) == 0
+    assert seen == [("a/on-disk",), ("a/named",)]
+    missing = ["--settings", str(tmp_path / "missing.toml")]
+    assert cli.main([*arguments, *out, *missing]) == 1
+    assert "missing.toml is not a file" in capsys.readouterr().out
+
+
+def test_gate_reads_the_settings_on_disk_as_run_does(
+    repo: Path, tmp_path: Path, capsys: Any
+) -> None:
+    base = commit_files(repo, {".ai-code-review.toml": "round_cap = 6\n"})
+    path = tmp_path / "findings.json"
+    write_findings_file(replace(_file(base, WEAKENED), rounds=2), path)
+    arguments = ["gate", "--findings", str(path), "--checkout", str(repo)]
+    cli.main(arguments)
+    assert "the cap is" not in capsys.readouterr().out
+    (repo / ".ai-code-review.toml").write_text("round_cap = 2\nround_warning = 1\n")
+    assert cli.main(arguments) == 1
+    assert "2 rounds, and the cap is 2" in capsys.readouterr().out

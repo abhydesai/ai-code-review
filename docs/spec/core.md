@@ -5,7 +5,8 @@ the limits of the rules as built, and what the reviews of new changes have to co
 
 ## The two commands
 
-`ai-code-review run --base <commit> [--head <commit>] [--out <file>] [--previous <file>]`
+`ai-code-review run --base <commit> [--head <commit>] [--out <file>] [--previous <file>]
+[--settings <file>]`
 reviews the change and writes the findings file. It prints a line on standard error as
 each step ends and the findings on standard output. It exits with 0 when the review
 completed, with or without criticals, and with 1 when it did not.
@@ -25,7 +26,8 @@ completed, with or without criticals, and with 1 when it did not.
   an answer that cannot be saved is reported and does not stop the review. The
   verifier's answers are not saved.
 
-`ai-code-review gate --findings <file> [--head <commit>] [--override-commit <commit>]`
+`ai-code-review gate --findings <file> [--head <commit>] [--override-commit <commit>]
+[--settings <file>]`
 prints PASS or FAIL with the reasons, and exits with 0 or 1.
 
 - It fails a findings file that is not a review of the commit given as `--head`.
@@ -34,8 +36,10 @@ prints PASS or FAIL with the reasons, and exits with 0 or 1.
 
 ## How each step decides
 
-- Scope. The diff starts at the commit where the change left the base branch. Settings
-  and the project's rules are read from the base commit given to `run`.
+- Scope. The diff starts at the commit where the change left the base branch. The
+  project's rules are read from the base commit given to `run`. Settings are read from
+  the file named with `--settings`, or else from `.ai-code-review.toml` in the checkout
+  as it is on disk, uncommitted edits included; `gate` reads them the same way.
 - Weakened checks. An added skip is a critical. A deleted test file, a test file
   renamed so that it is no longer run, and a test file that loses more tests than it
   gains are reported as suggestions. Any change to a lint

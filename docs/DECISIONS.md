@@ -473,3 +473,15 @@ built.
   accepts text around the object, until a saved answer shows that as the cause. The
   same second ask for the verifier, whose unreadable answer already ends as a
   suggestion and does not stop the review.
+
+### 2026-12-07: a run on a person's machine reads the settings file on disk
+
+- Why: a reviewer change during a build needed a commit pushed to the project's main
+  branch and a rebase before the next round. The rule that settings come from the base
+  commit was set for reviews on GitHub, where a pull request must not change its own
+  review. The GitHub workflow checks the project out at its default branch, so reading
+  the file in the checkout still gives that branch's settings there. `--settings`
+  names another file. This replaces "settings are read from the base branch" as the
+  third fixed rule in the entry of 2026-12-03.
+- Rejected or not built: an option to leave one reviewer out of one round; reading the
+  settings from the base commit by default with the file on disk only on request.

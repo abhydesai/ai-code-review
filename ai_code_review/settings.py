@@ -1,11 +1,11 @@
-"""Reads a project's review settings from its base commit and fills in the defaults."""
+"""Reads a project's review settings from a file and fills in the defaults."""
 
 import tomllib
 from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
-from ai_code_review.run_git import is_commit, run_git
+from ai_code_review.run_git import run_git
 
 SETTINGS_FILE = ".ai-code-review.toml"
 EVIDENCE_KINDS = ("reproduction", "weakened_check")
@@ -39,24 +39,46 @@ class Settings:
     test_runs_per_model: int = 3
 
 
-def read_settings(checkout: Path, base_commit: str) -> Settings:
-    """Return the settings as the base commit has them, so a change cannot edit them."""
-    if not is_commit(checkout, base_commit):
-        raise SettingsError(f"{base_commit} is not a commit in {checkout}")
-    failed, text = run_git(checkout, "show", f"{base_commit}:{SETTINGS_FILE}")
-    return Settings() if failed else parse_settings(text)
+def settings_in_checkout(checkout: Path) -> Settings:
+    """Return the settings in the file at the root of the checkout, as it is on disk.
+
+    The root is git's, so a run from a subfolder still finds the file.
+    """
+    failed, root = run_git(checkout, "rev-parse", "--show-toplevel")
+    folder = checkout if failed else Path(root.strip())
+    return read_settings_file(folder / SETTINGS_FILE)
 
 
-def parse_settings(text: str) -> Settings:
+def read_settings_file(path: Path, required: bool = False) -> Settings:
+    """Return the settings in the file at `path`; the defaults when it is not there.
+
+    A run on a person's machine reads the file on disk, so the person can change the
+    settings without a commit. The GitHub workflow checks the project out at its
+    default branch, so the file it reads is that branch's and not the change's.
+    """
+    if not path.is_file():
+        if required:
+            raise SettingsError(f"{path} is not a file")
+        return Settings()
+    # Covers the usual ways a file cannot be read, so the command prints FAIL and the
+    # reason rather than a traceback.
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise SettingsError(f"{path} cannot be read: {error}") from error
+    return parse_settings(text, str(path))
+
+
+def parse_settings(text: str, source: str = SETTINGS_FILE) -> Settings:
     """Turn the text of a settings file into settings, refusing what it cannot use."""
     try:
         given = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
-        raise SettingsError(f"{SETTINGS_FILE} is not valid TOML: {error}") from error
+        raise SettingsError(f"{source} is not valid TOML: {error}") from error
     defaults = {field.name: field.default for field in fields(Settings)}
     unknown = sorted(set(given) - set(defaults))
     if unknown:
-        raise SettingsError(f"{SETTINGS_FILE} has unknown settings: {', '.join(unknown)}")
+        raise SettingsError(f"{source} has unknown settings: {', '.join(unknown)}")
     values = {name: _typed(name, value, defaults[name]) for name, value in given.items()}
     settings = Settings(**values)
     _check_values(settings)

@@ -27,7 +27,7 @@ from ai_code_review.second_round import (
     keep_criticals_to_changed_lines,
     lines_changed_since,
 )
-from ai_code_review.settings import Settings, read_settings
+from ai_code_review.settings import Settings, settings_in_checkout
 from ai_code_review.test_runs import CannotRunTests
 from ai_code_review.verify import verify_candidates
 from ai_code_review.weakened_checks import WeakenedCheck, find_weakened_checks
@@ -41,8 +41,11 @@ def run_review(
     ask: Ask = ask_model,
     report: Report = report_nothing,
     answers_folder: Path | None = None,
+    settings: Settings | None = None,
 ) -> FindingsFile:
     """Review the change from base to head; `previous` is the last review's file.
+
+    Without `settings`, they are the file at the checkout's root, as it is on disk.
 
     `report` is given a line as each step ends, for a person watching the review.
     Each reviewer's answer is saved in `answers_folder`.
@@ -51,7 +54,8 @@ def run_review(
     base_commit, head_commit = commit_id(checkout, base), commit_id(checkout, head)
     if not base_commit or not head_commit:
         raise ScopeError(f"{base} or {head} is not a commit in {checkout}")
-    settings = read_settings(checkout, base_commit)
+    if settings is None:
+        settings = settings_in_checkout(checkout)
     scope = read_scope(checkout, base_commit, head_commit, settings.excluded_paths)
     weakened = find_weakened_checks(
         checkout, scope.merge_base, head_commit, scope.changes

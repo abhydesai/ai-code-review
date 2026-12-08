@@ -166,8 +166,9 @@ review with a new findings file.
 
 A project may carry one optional file, `.ai-code-review.toml`, at its root. It can set the
 reviewer and verifier models, the spending caps, the round cap, the excluded paths and the
-test commands. It is read from the base commit. The "Settings" table in `docs/SPEC.md`
-lists every setting and its default.
+test commands. `run` and `gate` read it from the checkout as it is on disk, so a change
+to the settings needs no commit; `--settings` names another file. The "Settings" table in
+`docs/SPEC.md` lists every setting and its default.
 
 ## Versions
 

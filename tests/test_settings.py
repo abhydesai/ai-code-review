@@ -1,4 +1,4 @@
-"""Tests for reading a project's review settings from its base commit."""
+"""Tests for reading a project's review settings from its file."""
 
 import subprocess
 from pathlib import Path
@@ -10,7 +10,8 @@ from ai_code_review.settings import (
     Settings,
     SettingsError,
     parse_settings,
-    read_settings,
+    read_settings_file,
+    settings_in_checkout,
 )
 
 
@@ -38,26 +39,32 @@ def repo(tmp_path: Path) -> Path:
 
 
 def test_a_project_without_a_settings_file_gets_the_defaults(repo: Path) -> None:
-    base = _commit(repo, None)
-    assert read_settings(repo, base) == Settings()
-
-
-def test_settings_come_from_the_base_commit_and_not_from_the_change(repo: Path) -> None:
-    base = _commit(repo, "round_cap = 4\n")
-    _commit(repo, "round_cap = 99\n")
-    assert read_settings(repo, base).round_cap == 4
-
-
-def test_a_settings_file_added_by_the_change_is_not_read(repo: Path) -> None:
-    base = _commit(repo, None)
-    _commit(repo, "reviewers = ['a/model-the-change-chose']\n")
-    assert read_settings(repo, base) == Settings()
-
-
-def test_a_base_that_is_not_a_commit_is_refused(repo: Path) -> None:
     _commit(repo, None)
-    with pytest.raises(SettingsError, match="not a commit"):
-        read_settings(repo, "no-such-commit")
+    assert settings_in_checkout(repo) == Settings()
+
+
+def test_the_file_at_the_root_is_read_as_on_disk_from_a_subfolder(repo: Path) -> None:
+    _commit(repo, "round_cap = 4\n")
+    (repo / SETTINGS_FILE).write_text("round_cap = 5\n")
+    (repo / "src").mkdir()
+    assert settings_in_checkout(repo / "src").round_cap == 5
+
+
+def test_a_settings_file_on_disk_is_read_and_a_missing_one_gives_the_defaults(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / SETTINGS_FILE
+    assert read_settings_file(path) == Settings()
+    with pytest.raises(SettingsError, match="is not a file"):
+        read_settings_file(path, required=True)
+    path.write_text("round_cap = 4\n")
+    assert read_settings_file(path, required=True).round_cap == 4
+    path.write_bytes(b"\xff\xfe")
+    with pytest.raises(SettingsError, match="cannot be read"):
+        read_settings_file(path)
+    path.write_text("round_cap = [")
+    with pytest.raises(SettingsError, match=f"{path} is not valid TOML"):
+        read_settings_file(path)
 
 
 def test_a_setting_the_core_does_not_have_is_refused() -> None:

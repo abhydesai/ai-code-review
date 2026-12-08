@@ -136,7 +136,9 @@ Three rules hold whatever the file says:
 
 - A review that did not complete is never a pass.
 - A critical always needs evidence the core checked.
-- Settings are read from the base branch, so a change cannot relax its own review.
+- A change cannot relax its own review. On a person's machine the settings are the
+  file on disk, which the person controls. The GitHub workflow checks the project out
+  at its default branch, so the file it reads is that branch's, not the change's.
 
 ## Versions
 
