@@ -123,6 +123,9 @@ review needs one of them set up.
    Changing a pull request's base to the default branch starts no review. Its next
    commit does, and so does closing and reopening it.
 
+**Reviews on your machine instead.** Put the label `review-locally` on a pull request,
+and its next commits are not reviewed on GitHub. A review that has started is not stopped.
+
 ![A pull request starts the review job, which holds the model keys and can only read. It
 asks the models, runs each test file in a container with no network and no model keys,
 and keeps the findings file as an artifact. The gate job reads that file, holds no model

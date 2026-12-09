@@ -95,8 +95,9 @@ two jobs:
 - The gate job holds GitHub write access and no model keys, and never checks out the
   pull request's code. It posts the review comments and the check.
 
-Nothing is posted for a draft. The findings log is kept as an artifact of the workflow
-run. The override is a manual start of the workflow by a person, tied to one commit.
+Nothing is posted for a draft, or for a pull request with the label `review-locally`.
+The findings log is kept as an artifact of the workflow run. The override is a manual
+start of the workflow by a person, tied to one commit.
 
 What starts a review, the steps of each job, the containers, where each finding is
 posted and the limits as built are in `docs/spec/github-wrapper.md`.
@@ -125,7 +126,7 @@ at once.
 | Reviewers: the models that each read the whole diff | `openai/gpt-6.2-sol-pro`, `google/gemini-4-carbon`, `moonshotai/kimi-k3.1-pro` and `qwen/qwen4-max`, through OpenRouter |
 | Which kinds of evidence can make a critical | A test or command the core runs, and an added skip |
 | Round cap and round warning | 6 and 3 |
-| Spending caps: for one review of a commit, and for one pull request across its rounds | $6 and $10. A review that reaches a cap stops as not completed |
+| Spending caps: for one review of a commit, and for one pull request across its rounds | $6 and $20. A review that reaches a cap stops as not completed |
 | Most findings per round | No limit on criticals, 15 suggestions, 5 pre-existing defects. The round says how many were left out |
 | Excluded paths: the paths the review skips | None |
 | Test commands: what the core may run as a reproduction | pytest and Vitest, each on one test file. The pytest command sets the project's own pytest options aside |

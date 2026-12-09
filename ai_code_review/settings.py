@@ -30,7 +30,7 @@ class Settings:
     round_cap: int = 6
     round_warning: int = 3
     spending_cap_per_review_usd: float = 6.0
-    spending_cap_per_pull_request_usd: float = 10.0
+    spending_cap_per_pull_request_usd: float = 20.0
     max_suggestions_per_round: int = 15
     max_pre_existing_per_round: int = 5
     excluded_paths: tuple[str, ...] = ()

@@ -195,7 +195,7 @@ def test_a_verifier_that_fails_leaves_the_review_not_completed(repo: Path) -> No
 def test_no_model_is_called_once_the_pull_request_has_spent_its_cap(repo: Path) -> None:
     base, first = _first_round(repo)
     head = commit_files(repo, {"app.py": RIGHT, "notes.md": "Fixed.\n"})
-    spent = replace(first, pull_request_cost_usd=10.0)
+    spent = replace(first, pull_request_cost_usd=20.0)
     models = MadeUpModels({"model-a": [findings_answer()]})
     second = run_review(repo, base, head, previous=spent, ask=models)
     assert models.asked == []
