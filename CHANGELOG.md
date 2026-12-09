@@ -3,6 +3,13 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.9
+
+- On GitHub, a pull request with the label `review-locally` is not reviewed, from its next
+  commit on. Projects need no new copy of the workflow file.
+- The default spending cap for one pull request across its rounds is $20. It was $10. A
+  project that sets `spending_cap_per_pull_request_usd` is not affected.
+
 ## 2026.12.8
 
 - The default reviewers are now `openai/gpt-6.2-sol-pro`, `google/gemini-4-carbon`,

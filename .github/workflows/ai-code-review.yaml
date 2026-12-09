@@ -25,6 +25,11 @@ permissions: {}
 
 jobs:
   review:
+    # Skipped: a pull request whose reviews run on a person's machine. The condition is
+    # here and not in the thin workflow, so projects need no new copy of that file. A
+    # manual start has no pull request in its event, so it is not skipped.
+    if: >-
+      !contains(github.event.pull_request.labels.*.name, 'review-locally')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -168,7 +173,8 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
 
-  # Runs when the review job failed too, so that the commit still gets a status.
+  # Runs when the review job failed too, so that the commit still gets a status. A
+  # skipped review job has no head, so nothing is posted for it.
   gate:
     needs: review
     if: ${{ !cancelled() && needs.review.outputs.head != '' }}

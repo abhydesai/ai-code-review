@@ -502,3 +502,18 @@ built.
 - Rejected or not built: leaving the default at $2.50 and raising it in each project's
   settings file.
 
+### 2026-12-09: a pull request with the label `review-locally` is not reviewed on GitHub
+
+- Why: a build can start a pull request's reviews on GitHub and move them to the person's
+  machine after a round with criticals. Without a way to skip, each later push would pay
+  for a second review. The condition is in the reusable workflow, so it reaches every
+  project at once.
+- Rejected or not built: the condition in the thin workflow, which each project would have
+  to copy again. Stopping a review that is running when the label is put on.
+
+### 2026-12-09: the default spending cap for one pull request is $20
+
+- Why: the user's choice. With four reviewers a round costs more, and $10 can stop a pull
+  request after a few rounds. This replaces the $10 in the entry of 2026-12-03 on the
+  spending caps. The cap for one review stays at $6.
+- Rejected or not built: raising it in each project's settings file.

@@ -20,12 +20,17 @@ built. The code is in `github_wrapper/` and `.github/workflows/`.
   into a branch other than the default one. Changing a pull request's base to the
   default branch starts no review; its next commit does, and so does closing and
   reopening it.
+- Also skipped: a pull request with the label `review-locally`, for one whose reviews run
+  on a person's machine. The condition is in the reusable workflow, so it holds in every
+  project without a new copy of the thin one. GitHub puts the labels in the event, so
+  the label counts from the next event on: it is put on before a push, and it does not
+  stop a review that has started. No status is set on a skipped commit.
 - A new commit cancels a review of the same pull request that is still running.
 - The base and head commits come from the event, never from `github.sha`.
 - The override is a manual start (`workflow_dispatch`) with the pull request's number
   and its head commit in full. It lifts the round cap for that commit only. A commit
   that is not the pull request's head stops the review job, and nothing is posted. A
-  manual start does not skip a draft or a pull request from a fork.
+  manual start does not skip a draft, a pull request from a fork or one with the label.
 - GitHub blocks `pull_request_target` in public repos by default, and the run then
   fails when it starts, with no job run. A public repo needs an Actions policy that
   allows the events `pull_request_target` and `workflow_dispatch` for the thin
@@ -186,6 +191,11 @@ itself is in `tests_with_docker/` and runs as a CI step of its own.
   another folder, and leaves the lock file as it was.
 - An id names a line of a file. A second, different suggestion on a line that already
   has a posted suggestion is not posted.
+- A review on a person's machine uploads no findings file. When the label
+  `review-locally` is taken off, the next review on GitHub continues from the last one
+  that ran there.
+- Where the check is required, a pull request with the label `review-locally` cannot be
+  merged without a manual start, because its new commits get no status.
 - The check can be made required in the branch rules only on a public repo or with
   GitHub Pro.
 - A pytest project whose tests import a module from the repo's root needs `pythonpath`
