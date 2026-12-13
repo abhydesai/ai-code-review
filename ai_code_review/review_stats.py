@@ -6,8 +6,9 @@ from itertools import groupby
 from ai_code_review.findings import Finding
 from ai_code_review.review_records import Record
 
-# How the last paragraph starts in the body of a critical that the verifier or the
-# second-round rule turned into a suggestion.
+# The note the verifier or the second-round rule adds, as a new paragraph, to the body
+# of a critical it turned into a suggestion. Its explanation follows and can run over
+# several paragraphs.
 RAISED_AS_CRITICAL = "Raised as critical."
 NOT_COMPLETED = "not completed"
 
@@ -96,8 +97,9 @@ def count_by_model(
 
 
 def _was_critical(finding: Finding) -> bool:
-    """Say whether a suggestion's body ends with the note that it was a critical."""
-    return finding.body.rsplit("\n\n", 1)[-1].startswith(RAISED_AS_CRITICAL)
+    """Say whether a paragraph of a suggestion's body starts with the note."""
+    paragraphs = finding.body.split("\n\n")
+    return any(one.startswith(RAISED_AS_CRITICAL) for one in paragraphs)
 
 
 _COLUMNS = (

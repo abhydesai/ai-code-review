@@ -81,7 +81,7 @@ recorded review and model.
 | PR | The number given to `run` with `--pull-request` |
 | Round | A completed review of a new head commit of the change, numbered in order of time. A later completed review of the same commit has the same number. A review that did not complete says so here and counts no findings |
 | Reviewed | The time in the record's name, which tells two reviews of one round apart |
-| Criticals raised | Findings the model raised that ended as `critical` or `pre_existing`, or as a suggestion whose last paragraph starts with "Raised as critical." |
+| Criticals raised | Findings the model raised that ended as `critical` or `pre_existing`, or as a suggestion with a paragraph that starts with "Raised as critical." |
 | Criticals confirmed | Of those, the ones that ended as `critical` |
 | Suggestions | Findings the model raised that ended as suggestions, the criticals that were not confirmed among them |
 | Suggestions taken | Of those, the ones listed in the change's `taken.json` |
@@ -97,6 +97,8 @@ recorded review and model.
   left out and named on standard error.
 - Two findings about the same defect on different lines are two findings, as in the
   review itself.
+- A suggestion in which a reviewer's own paragraph starts with "Raised as critical."
+  is counted as raised as critical.
 - When several models raised a finding and one of them called it critical, the
   findings file does not say which. Each of them is counted as having raised a
   critical.

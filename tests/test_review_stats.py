@@ -14,6 +14,7 @@ from ai_code_review.review_records import (
 )
 from ai_code_review.review_stats import NOT_COMPLETED, count_by_model
 from ai_code_review.taken_findings import TAKEN_FILE, read_taken, record_taken
+from tests.temporary_git_repo import start_repo
 
 
 def _finding(finding_id: str, kind: str, *raised_by: str, body: str = "") -> Finding:
@@ -71,7 +72,8 @@ def test_each_model_is_counted_for_what_it_raised_in_the_review_that_first_had_i
         "suggestion",
         "model-a",
         "model-b",
-        body="What is wrong.\n\nRaised as critical. Its reproduction did not show it.",
+        # The verifier's explanation after the note can run over several paragraphs.
+        body="What is wrong.\n\nRaised as critical. The caller passes a list.\n\nSo no.",
     )
     # A suggestion that only quotes the note was not raised as critical.
     plain = _finding(
@@ -192,20 +194,25 @@ def test_rounds_follow_the_commits_and_records_of_one_second_keep_their_order(
     tmp_path: Path,
 ) -> None:
     first = _finding("s1", "suggestion", "model-a")
+    later = _finding("s2", "suggestion", "model-a")
     change = "project/main"
     # Under one time and commit, the later record has `-2`, which sorts first by name.
     _record(tmp_path, f"{change}/20261213T090000Z-aaa111-pr7.json", "aaa111", first)
-    _record(tmp_path, f"{change}/20261213T090000Z-aaa111-2-pr7.json", "aaa111", first)
+    _record(
+        tmp_path, f"{change}/20261213T090000Z-aaa111-2-pr7.json", "aaa111", first, later
+    )
     _record(tmp_path, f"{change}/20261213T100000Z-bbb222-pr7.json", "bbb222")
     _record(tmp_path, f"{change}/20261213T110000Z-aaa111-pr7.json", "aaa111")
     records, _ = read_records(tmp_path)
 
-    rows = [row for row in count_by_model(records, {}) if row.model == "model-a"]
+    # Given newest first, so the counting has to put them in order itself.
+    counted = count_by_model(records[::-1], {})
+    rows = [row for row in counted if row.model == "model-a"]
 
     assert [record.count for record in records] == [1, 2, 1, 1]
     assert [(row.round, row.suggestions) for row in rows] == [
         ("1", 1),
-        ("1", 0),
+        ("1", 1),
         ("2", 0),
         ("1", 0),
     ]
@@ -241,3 +248,23 @@ def test_taken_records_none_of_the_ids_when_one_is_refused(tmp_path: Path) -> No
     assert record_taken(tmp_path, "project", found, ["s1"], change="feature/x") == {
         "feature_x": ["s1"]
     }
+
+
+def test_taken_refuses_a_records_folder_git_would_track(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any
+) -> None:
+    repo = start_repo(tmp_path)
+    checkout = tmp_path / "project"
+    checkout.mkdir()
+    records = tmp_path / "records"
+    held = _finding("s1", "suggestion", "model-a")
+    _record(records, "project/main/20261213T090000Z-aaa111.json", "aaa111", held)
+    monkeypatch.setenv(RECORDS_VARIABLE, str(records))
+
+    assert cli.main(["taken", "--checkout", str(checkout), "s1"]) == 1
+    assert "is not ignored there" in capsys.readouterr().out
+    assert not (records / "project" / "main" / TAKEN_FILE).exists()
+
+    (repo / ".gitignore").write_text("records/\n")
+    assert cli.main(["taken", "--checkout", str(checkout), "s1"]) == 0
+    assert read_taken(records / "project" / "main" / TAKEN_FILE) == {"s1"}
