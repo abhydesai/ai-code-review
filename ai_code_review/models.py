@@ -151,7 +151,7 @@ def read_json_answer(text: str) -> dict[str, Any] | None:
 
 def read_model_key(name: str) -> str:
     """Return a model key from the environment, or from `.env` beside this package."""
-    value = _find_model_key(name)
+    value = read_environment_value(name)
     if not value:
         raise ModelError(f"{name} is not set in the environment or in .env")
     if not (value.isascii() and value.isprintable()):
@@ -163,7 +163,7 @@ def without_model_keys(text: str) -> str:
     """Return the text with the value of each model key replaced by the key's name."""
     for name in _KEY_NAMES.values():
         try:
-            value = _find_model_key(name)
+            value = read_environment_value(name)
         except ModelError:
             continue
         if not value:
@@ -175,8 +175,11 @@ def without_model_keys(text: str) -> str:
     return text
 
 
-def _find_model_key(name: str) -> str:
-    """Return the key without the whitespace around it, or nothing when it is not set."""
+def read_environment_value(name: str) -> str:
+    """Return a variable from the environment or `.env`, or nothing when it is not set.
+
+    The whitespace around the value is removed.
+    """
     # A secret is often saved with a newline at its end.
     value = os.environ.get(name, "").strip()
     keys_file = Path(__file__).resolve().parent.parent / ".env"

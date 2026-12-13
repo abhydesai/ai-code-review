@@ -517,3 +517,16 @@ built.
   request after a few rounds. This replaces the $10 in the entry of 2026-12-03 on the
   spending caps. The cap for one review stays at $6.
 - Rejected or not built: raising it in each project's settings file.
+
+### 2026-12-13: the core keeps a copy of every review in a folder the person names
+
+- Why: the owner wants each reviewer model's results for every review of every project,
+  also for a review run by hand, and the next round overwrites the findings file. The
+  core runs in every review, so it keeps the copy. The folder is named by
+  `AI_CODE_REVIEW_RECORDS_DIR`, because the owner wants the place to be the person's
+  choice. `run` stops before any model is called when git would track the folder,
+  because the owner does not want these records in any repo's history.
+- Rejected or not built: a rule that asks each session to save the findings file after
+  a review, which holds only while every session follows it. Naming the folder in
+  `.ai-code-review.toml`, which is committed and would put one machine's path in the
+  project. A default folder when the variable is not set.

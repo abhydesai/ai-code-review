@@ -80,6 +80,10 @@ A review that did not complete is its own result and is never a pass. It reports
 new findings. `run` saves each reviewer's answer in a folder beside the findings file,
 so a person can read what the reviewers that answered returned.
 
+When the environment variable `AI_CODE_REVIEW_RECORDS_DIR` names a folder, `run` keeps
+a copy of every review there, under the project and the change. `run` refuses a folder
+whose files git would offer to commit.
+
 The commands' options, how each step decides, and the limits of the rules as built are
 in `docs/spec/core.md`.
 

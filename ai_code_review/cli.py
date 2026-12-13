@@ -12,6 +12,12 @@ from ai_code_review.findings import (
     write_findings_file,
 )
 from ai_code_review.gate import decide_gate
+from ai_code_review.review_records import (
+    RecordsError,
+    check_records_folder,
+    records_folder,
+    save_record,
+)
 from ai_code_review.run_git import commit_id, is_ancestor
 from ai_code_review.run_review import run_review
 from ai_code_review.scope import ScopeError
@@ -39,6 +45,11 @@ def main(arguments: list[str] | None = None) -> int:
         help="the findings file of the last review of this change; "
         "without it, the file at --out is used when it exists",
     )
+    run.add_argument(
+        "--pull-request",
+        type=int,
+        help="the pull request's number, kept with the review's record",
+    )
     gate = commands.add_parser("gate", help="decide pass or fail from a findings file")
     gate.add_argument("--findings", type=Path, default=Path("findings.json"))
     gate.add_argument("--head", default="HEAD", help="the commit the gate is for")
@@ -55,13 +66,18 @@ def main(arguments: list[str] | None = None) -> int:
     given = parser.parse_args(arguments)
     try:
         return _run(given) if given.command == "run" else _gate(given)
-    except (FindingsError, ScopeError, SettingsError) as error:
+    except (FindingsError, RecordsError, ScopeError, SettingsError) as error:
         print(f"FAIL: {error}")
         return 1
 
 
 def _run(given: argparse.Namespace) -> int:
     """Review the change, write the findings file and print the findings."""
+    # Checked before the review, so a folder git would track stops it before a model
+    # is paid.
+    records = records_folder()
+    if records:
+        check_records_folder(records)
     previous = read_findings_file(given.previous) if given.previous else None
     if previous is None and given.out.exists():
         # The file may be left from another change, so it must lead to this commit.
@@ -83,7 +99,29 @@ def _run(given: argparse.Namespace) -> int:
     write_findings_file(file, given.out)
     print(describe_review(file))
     print(f"\nWritten to {given.out}. The reviewers' answers are in {answers_folder}.")
+    if records:
+        _record(records, given, answers_folder)
     return 0 if file.completed else 1
+
+
+def _record(records: Path, given: argparse.Namespace, answers_folder: Path) -> None:
+    """Keep a copy of the review in the records folder, and say where or why not."""
+    # The review is done and paid for, so a copy that fails is reported and the
+    # review's result stands. This covers a folder or file that cannot be written,
+    # not every way a copy can go wrong.
+    try:
+        copy = save_record(
+            records,
+            given.checkout,
+            given.head,
+            given.out,
+            answers_folder,
+            given.pull_request,
+        )
+    except OSError as error:
+        print(f"The review was not recorded in {records}: {error}", file=sys.stderr)
+        return
+    print(f"Recorded in {copy}.")
 
 
 def _settings(given: argparse.Namespace) -> Settings:
