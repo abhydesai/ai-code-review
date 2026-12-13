@@ -5,15 +5,15 @@ version is first.
 
 ## 2026.12.13.2
 
-- `stats` counts a suggestion as raised as critical only when a paragraph of its text
-  starts with the note that says so. A suggestion that quoted the note inside a
+- `stats` counts a suggestion as raised as critical only when a line of its text starts
+  with the note that says so. A suggestion that quoted the note inside a
   sentence was counted too.
 - `stats` shows when each review was recorded, in the column `Reviewed`. A commit
   reviewed again after another one keeps its round number. Two records under the
   same time, commit and pull request are read in the order they were written. A model that spent time and no
   money has a row.
-- `taken` refuses a records folder git would track, as `run` does, and `--change`
-  takes a branch name with a slash.
+- `taken` and `stats` refuse a records folder git would track, as `run` does, and
+  `--change` takes a branch name with a slash.
 
 ## 2026.12.13.1
 

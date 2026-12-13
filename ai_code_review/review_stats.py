@@ -6,8 +6,8 @@ from itertools import groupby
 from ai_code_review.findings import Finding
 from ai_code_review.review_records import Record
 
-# The note the verifier or the second-round rule adds, as a new paragraph, to the body
-# of a critical it turned into a suggestion. Its explanation follows and can run over
+# The note the verifier or the second-round rule adds, on a new line, to the body of a
+# critical it turned into a suggestion. Its explanation follows and can run over
 # several paragraphs.
 RAISED_AS_CRITICAL = "Raised as critical."
 NOT_COMPLETED = "not completed"
@@ -97,9 +97,11 @@ def count_by_model(
 
 
 def _was_critical(finding: Finding) -> bool:
-    """Say whether a paragraph of a suggestion's body starts with the note."""
-    paragraphs = finding.body.split("\n\n")
-    return any(one.startswith(RAISED_AS_CRITICAL) for one in paragraphs)
+    """Say whether a line of a suggestion's body starts with the note."""
+    # The note is read from text a model wrote around it, so this covers the ways the
+    # core adds it and not every text a reviewer could write.
+    lines = finding.body.splitlines()
+    return any(line.lstrip().startswith(RAISED_AS_CRITICAL) for line in lines)
 
 
 _COLUMNS = (

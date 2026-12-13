@@ -73,7 +73,8 @@ def test_each_model_is_counted_for_what_it_raised_in_the_review_that_first_had_i
         "model-a",
         "model-b",
         # The verifier's explanation after the note can run over several paragraphs.
-        body="What is wrong.\n\nRaised as critical. The caller passes a list.\n\nSo no.",
+        # The reviewer's text can end with a newline before the note.
+        body="Wrong.\n\n\nRaised as critical. The caller passes a list.\n\nSo no.",
     )
     # A suggestion that only quotes the note was not raised as critical.
     plain = _finding(
