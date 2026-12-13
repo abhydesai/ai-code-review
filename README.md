@@ -97,6 +97,13 @@ findings, and this folder holds what the reviewers that answered returned. These
 are not checked. Add `findings.json` and `findings.answers/` to the project's
 `.gitignore`.
 
+The next review of a change overwrites its findings file. To keep every review, set
+`AI_CODE_REVIEW_RECORDS_DIR` to a folder, in `.env` or in the environment. `run` then
+copies each review's findings file and answers into
+`<folder>/<project>/<branch>/<time>-<commit>.json`, and `--pull-request <number>` adds
+`-pr<number>` to that name. The folder must be outside any git repo, or ignored by the
+repo it is in. Otherwise `run` stops with an error before it calls a model.
+
 `gate` prints PASS or FAIL with the reasons. It passes only when the review completed, no
 critical is open, and the change has not reached the round cap.
 

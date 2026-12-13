@@ -3,6 +3,14 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.13
+
+- `run` keeps a copy of every review when `AI_CODE_REVIEW_RECORDS_DIR` names a folder,
+  in the environment or in `.env`: the findings file and the reviewers' answers, under
+  the project and the branch. `--pull-request <number>` adds the number to the copy's
+  name. A folder inside a git repo that the repo does not ignore stops `run` with an
+  error before any model is called. Without the variable nothing changes.
+
 ## 2026.12.9
 
 - On GitHub, a pull request with the label `review-locally` is not reviewed, from its next

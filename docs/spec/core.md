@@ -6,7 +6,7 @@ the limits of the rules as built, and what the reviews of new changes have to co
 ## The two commands
 
 `ai-code-review run --base <commit> [--head <commit>] [--out <file>] [--previous <file>]
-[--settings <file>]`
+[--settings <file>] [--pull-request <number>]`
 reviews the change and writes the findings file. It prints a line on standard error as
 each step ends and the findings on standard output. It exits with 0 when the review
 completed, with or without criticals, and with 1 when it did not.
@@ -25,6 +25,26 @@ completed, with or without criticals, and with 1 when it did not.
   run that asks no reviewer leaves them. Nothing reads these files, and
   an answer that cannot be saved is reported and does not stop the review. The
   verifier's answers are not saved.
+- Records. `AI_CODE_REVIEW_RECORDS_DIR` names the records folder. It is read from the
+  environment, or from `.env` at this repo's root, as the model keys are. Without it
+  nothing is recorded. A review on GitHub does not set it.
+  - Before it calls any model, `run` checks the folder. A folder inside a git work
+    tree that git does not ignore there stops `run` with an error that names the
+    folder and the repo. This holds for any repo: the project under review, this repo
+    or another. A folder that does not exist yet is checked from its nearest existing
+    parent. The check asks git about the folder itself and does not look for files
+    inside it that were committed before it was ignored.
+  - At the end of every review, completed or not, `run` copies the findings file to
+    `<records>/<project>/<change>/<time>-<commit>.json` and the answers folder beside
+    it, with the suffix `.answers`. The project is the name of the checkout's folder.
+    The change is a branch that points at the head commit, the checked out one first,
+    with `/` written as `_`; it is the first 12 characters of the commit when no
+    branch points at it. The time is UTC. `--pull-request <number>` puts
+    `-pr<number>` before the suffix.
+  - A copy that cannot be written is reported on standard error. The review's exit
+    code and its findings file stay as they were.
+  - Nothing in a review reads the records. A run that asks no reviewer leaves the
+    answers of the review before it in place, and they are copied with its record.
 
 `ai-code-review gate --findings <file> [--head <commit>] [--override-commit <commit>]
 [--settings <file>]`
