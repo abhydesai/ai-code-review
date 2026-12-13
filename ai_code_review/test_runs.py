@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
+from ai_code_review.review_records import RECORDS_VARIABLE
 from ai_code_review.run_git import run_git
 
 MODEL_KEY_NAMES = ("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY")
@@ -158,8 +159,11 @@ def _run(
     command: list[str], folder: Path, side: Side, time_limit_seconds: float
 ) -> RunResult:
     """Run the command without the model keys and stop it at the time limit."""
+    # Without the records folder too: a test a model writes for this repo could run a
+    # made-up review, and its copy would land among the person's real records.
+    left_out = (*MODEL_KEY_NAMES, RECORDS_VARIABLE)
     environment = {
-        name: value for name, value in os.environ.items() if name not in MODEL_KEY_NAMES
+        name: value for name, value in os.environ.items() if name not in left_out
     }
     launcher = environment.get(TEST_LAUNCHER_VARIABLE, "")
     if launcher:

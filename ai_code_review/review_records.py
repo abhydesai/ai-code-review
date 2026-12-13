@@ -1,13 +1,21 @@
 """Keeps a copy of each review's findings file and answers in a folder a person names."""
 
+import glob
+import re
 import shutil
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from ai_code_review.findings import FindingsError, FindingsFile, read_findings_file
 from ai_code_review.models import ModelError, read_environment_value
-from ai_code_review.run_git import commit_id, run_git
+from ai_code_review.run_git import run_git
 
 RECORDS_VARIABLE = "AI_CODE_REVIEW_RECORDS_DIR"
+# `<time>-<commit>.json`, with `-<count>` and `-pr<number>` before the suffix if given.
+_RECORD_NAME = re.compile(
+    r"(?P<time>\d{8}T\d{6}Z)-[0-9a-f]+(-\d+)?(-pr(?P<pull_request>\d+))?\.json"
+)
 
 
 class RecordsError(ValueError):
@@ -51,7 +59,7 @@ def check_records_folder(folder: Path) -> None:
 def save_record(
     records: Path,
     checkout: Path,
-    head: str,
+    commit: str,
     findings_file: Path,
     answers_folder: Path,
     pull_request: int | None = None,
@@ -59,26 +67,36 @@ def save_record(
 ) -> Path:
     """Copy the findings file and the answers folder under the project and the change.
 
-    Returns the copy of the findings file, `<project>/<change>/<time>-<commit>.json`,
-    with `-pr<number>` before the suffix when the pull request is given.
+    The commit is the one the review reviewed, as its findings file names it. Returns
+    the copy of the findings file, `<project>/<change>/<time>-<commit>.json`, with
+    `-pr<number>` before the suffix when the pull request is given. A second record
+    under the same name gets `-2` after the commit.
     """
-    commit = commit_id(checkout, head)
-    folder = records / checkout.resolve().name / _change(checkout, commit)
+    folder = records / project_name(checkout) / _change(checkout, commit)
     folder.mkdir(parents=True, exist_ok=True)
     time = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
     number = f"-pr{pull_request}" if pull_request is not None else ""
-    copy = folder / f"{time}-{commit[:12]}{number}.json"
+    copy, count = folder / f"{time}-{commit[:12]}{number}.json", 1
+    while copy.exists():
+        count += 1
+        copy = folder / f"{time}-{commit[:12]}-{count}{number}.json"
     shutil.copy(findings_file, copy)
     if answers_folder.is_dir():
-        shutil.copytree(answers_folder, copy.with_suffix(".answers"), dirs_exist_ok=True)
+        shutil.copytree(answers_folder, copy.with_suffix(".answers"))
     return copy
 
 
 def _change(checkout: Path, commit: str) -> str:
     """Name the change by a branch at the commit, the checked out one first."""
     current = run_git(checkout, "branch", "--show-current")[1].strip()
+    # `git branch --points-at` also lists a detached checkout, which is not a branch.
     listed = run_git(
-        checkout, "branch", "--points-at", commit, "--format=%(refname:short)"
+        checkout,
+        "for-each-ref",
+        "--points-at",
+        commit,
+        "--format=%(refname:short)",
+        "refs/heads",
     )[1]
     branches = [line for line in listed.splitlines() if line]
     if current in branches:
@@ -88,3 +106,43 @@ def _change(checkout: Path, commit: str) -> str:
 
 def _as_folder_name(branch: str) -> str:
     return branch.replace("/", "_")
+
+
+@dataclass(frozen=True)
+class Record:
+    """One recorded review, with what its place and name in the records folder say."""
+
+    project: str
+    change: str
+    time: str
+    pull_request: int | None
+    review: FindingsFile
+
+
+def read_records(records: Path, project: str = "") -> tuple[list[Record], list[Path]]:
+    """Return the recorded reviews, oldest first, and the files that could not be read.
+
+    With a project, only that project's records. A file is left out, and listed, when
+    it is not a findings file this version reads.
+    """
+    found: list[Record] = []
+    unread: list[Path] = []
+    for path in sorted(records.glob(f"{glob.escape(project) or '*'}/*/*.json")):
+        named = _RECORD_NAME.fullmatch(path.name)
+        if not named:
+            continue
+        try:
+            review = read_findings_file(path)
+        except FindingsError:
+            unread.append(path)
+            continue
+        number = int(named["pull_request"]) if named["pull_request"] else None
+        found.append(
+            Record(path.parts[-3], path.parts[-2], named["time"], number, review)
+        )
+    return sorted(found, key=lambda record: record.time), unread
+
+
+def project_name(checkout: Path) -> str:
+    """Name the project a checkout's reviews are recorded under."""
+    return checkout.resolve().name

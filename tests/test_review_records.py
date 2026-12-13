@@ -25,15 +25,21 @@ def repo(tmp_path: Path) -> Path:
     return start_repo(folder)
 
 
-def _completed_review(monkeypatch: pytest.MonkeyPatch, calls: list[str]) -> None:
-    """Stand in for the review: note the call and return a completed, clean one."""
+def _stand_in_review(
+    monkeypatch: pytest.MonkeyPatch, calls: list[str], completed: bool = True
+) -> None:
+    """Stand in for the review: note the call and return a review with no findings."""
 
     def run_review(checkout: Path, base: str, head: str, *rest: Any, **named: Any) -> Any:
         calls.append(head)
         named["answers_folder"].mkdir(parents=True, exist_ok=True)
         (named["answers_folder"] / "model-a.txt").write_text("an answer")
         return FindingsFile(
-            base_commit=base, head_commit=base, completed=True, last_reviewed_commit=base
+            base_commit=base,
+            head_commit=base,
+            completed=completed,
+            not_completed_reason="" if completed else "model-b did not answer",
+            last_reviewed_commit=base if completed else "",
         )
 
     monkeypatch.setattr(cli, "run_review", run_review)
@@ -74,12 +80,17 @@ def test_a_record_is_filed_under_the_project_and_the_branch_under_review(
     (answers / "model-a.txt").write_text("an answer")
     at = datetime(2026, 12, 13, 9, 30, 5, tzinfo=UTC)
 
-    copy = save_record(tmp_path / "records", repo, "HEAD", findings, answers, 24, at)
+    copy = save_record(tmp_path / "records", repo, head, findings, answers, 24, at)
 
     change = tmp_path / "records" / "project" / "feature_scores"
     assert copy == change / f"20261213T093005Z-{head[:12]}-pr24.json"
     assert copy.read_text() == "{}"
     assert (copy.with_suffix(".answers") / "model-a.txt").read_text() == "an answer"
+
+    findings.write_text('{"second": true}')
+    second = save_record(tmp_path / "records", repo, head, findings, answers, 24, at)
+    assert second == change / f"20261213T093005Z-{head[:12]}-2-pr24.json"
+    assert copy.read_text() == "{}"
 
 
 def test_a_commit_no_branch_points_at_is_filed_under_the_commit(
@@ -87,6 +98,8 @@ def test_a_commit_no_branch_points_at_is_filed_under_the_commit(
 ) -> None:
     first = commit_files(repo, {"app.py": "a\n"})
     commit_files(repo, {"app.py": "b\n"})
+    # A detached checkout at the commit is not a branch.
+    git(repo, "checkout", "-q", "--detach", first)
     findings = tmp_path / "findings.json"
     findings.write_text("{}")
 
@@ -101,7 +114,7 @@ def test_run_stops_before_the_review_when_git_would_track_the_records(
 ) -> None:
     base = commit_files(repo, {"app.py": "a\n"})
     calls: list[str] = []
-    _completed_review(monkeypatch, calls)
+    _stand_in_review(monkeypatch, calls)
     monkeypatch.setenv(RECORDS_VARIABLE, str(repo / "records"))
     out = tmp_path / "findings.json"
 
@@ -117,13 +130,14 @@ def test_run_records_the_review_and_a_record_that_fails_leaves_its_result(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any
 ) -> None:
     base = commit_files(repo, {"app.py": "a\n"})
-    _completed_review(monkeypatch, [])
+    _stand_in_review(monkeypatch, [])
     out = tmp_path / "findings.json"
     run = ["run", "--base", base, "--checkout", str(repo), "--out", str(out)]
 
     monkeypatch.setenv(RECORDS_VARIABLE, str(tmp_path / "records"))
     assert cli.main([*run, "--pull-request", "7"]) == 0
     (copy,) = (tmp_path / "records" / "project" / "main").glob("*-pr7.json")
+    assert copy.name.split("-")[1] == base[:12]
     assert copy.read_text() == out.read_text()
     assert (copy.with_suffix(".answers") / "model-a.txt").is_file()
 
@@ -132,3 +146,19 @@ def test_run_records_the_review_and_a_record_that_fails_leaves_its_result(
     monkeypatch.setenv(RECORDS_VARIABLE, str(not_a_folder))
     assert cli.main(run) == 0
     assert "The review was not recorded" in capsys.readouterr().err
+
+
+def test_a_review_that_did_not_complete_is_recorded_too(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = commit_files(repo, {"app.py": "a\n"})
+    _stand_in_review(monkeypatch, [], completed=False)
+    monkeypatch.setenv(RECORDS_VARIABLE, str(tmp_path / "records"))
+    out = tmp_path / "findings.json"
+
+    code = cli.main(["run", "--base", base, "--checkout", str(repo), "--out", str(out)])
+
+    assert code == 1
+    (copy,) = (tmp_path / "records" / "project" / "main").glob("*.json")
+    assert copy.read_text() == out.read_text()
+    assert (copy.with_suffix(".answers") / "model-a.txt").is_file()

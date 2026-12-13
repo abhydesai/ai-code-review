@@ -1,4 +1,8 @@
-"""The `ai-code-review` command: `run` reviews a change, `gate` decides pass or fail."""
+"""The `ai-code-review` command.
+
+`run` reviews a change and `gate` decides pass or fail. `taken` and `stats` work on the
+reviews `run` recorded.
+"""
 
 import argparse
 import sys
@@ -13,11 +17,15 @@ from ai_code_review.findings import (
 )
 from ai_code_review.gate import decide_gate
 from ai_code_review.review_records import (
+    RECORDS_VARIABLE,
     RecordsError,
     check_records_folder,
+    project_name,
+    read_records,
     records_folder,
     save_record,
 )
+from ai_code_review.review_stats import count_by_model, describe_stats
 from ai_code_review.run_git import commit_id, is_ancestor
 from ai_code_review.run_review import run_review
 from ai_code_review.scope import ScopeError
@@ -28,6 +36,7 @@ from ai_code_review.settings import (
     read_settings_file,
     settings_in_checkout,
 )
+from ai_code_review.taken_findings import TAKEN_FILE, read_taken, record_taken
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -56,16 +65,29 @@ def main(arguments: list[str] | None = None) -> int:
     gate.add_argument(
         "--override-commit", default="", help="the commit a person lifted the cap for"
     )
-    for command in (run, gate):
+    taken = commands.add_parser(
+        "taken", help="record the findings that were taken into the code"
+    )
+    taken.add_argument("ids", nargs="+", metavar="finding-id")
+    taken.add_argument(
+        "--change", default="", help="the change, when several hold the finding"
+    )
+    stats = commands.add_parser(
+        "stats", help="print what each model raised in each recorded review"
+    )
+    stats.add_argument("--project", default="", help="only this project's reviews")
+    for command in (run, gate, taken):
         command.add_argument("--checkout", type=Path, default=Path("."))
+    for command in (run, gate):
         command.add_argument(
             "--settings",
             type=Path,
             help=f"the settings file; without it, {SETTINGS_FILE} in the checkout",
         )
     given = parser.parse_args(arguments)
+    commands_by_name = {"run": _run, "gate": _gate, "taken": _taken, "stats": _stats}
     try:
-        return _run(given) if given.command == "run" else _gate(given)
+        return commands_by_name[given.command](given)
     except (FindingsError, RecordsError, ScopeError, SettingsError) as error:
         print(f"FAIL: {error}")
         return 1
@@ -100,11 +122,13 @@ def _run(given: argparse.Namespace) -> int:
     print(describe_review(file))
     print(f"\nWritten to {given.out}. The reviewers' answers are in {answers_folder}.")
     if records:
-        _record(records, given, answers_folder)
+        _record(records, given, file.head_commit, answers_folder)
     return 0 if file.completed else 1
 
 
-def _record(records: Path, given: argparse.Namespace, answers_folder: Path) -> None:
+def _record(
+    records: Path, given: argparse.Namespace, commit: str, answers_folder: Path
+) -> None:
     """Keep a copy of the review in the records folder, and say where or why not."""
     # The review is done and paid for, so a copy that fails is reported and the
     # review's result stands. This covers a folder or file that cannot be written,
@@ -113,7 +137,7 @@ def _record(records: Path, given: argparse.Namespace, answers_folder: Path) -> N
         copy = save_record(
             records,
             given.checkout,
-            given.head,
+            commit,
             given.out,
             answers_folder,
             given.pull_request,
@@ -149,6 +173,38 @@ def _gate(given: argparse.Namespace) -> int:
     if result.warning:
         print(f"Warning: {result.warning}")
     return 0 if result.passed else 1
+
+
+def _records_named() -> Path:
+    """The records folder, refusing a command that needs it when none is named."""
+    records = records_folder()
+    if not records:
+        raise RecordsError(f"{RECORDS_VARIABLE} is not set, so no review is recorded")
+    return records
+
+
+def _taken(given: argparse.Namespace) -> int:
+    """Record the findings as taken, in the change whose reviews hold them."""
+    records, project = _records_named(), project_name(given.checkout)
+    found, _ = read_records(records, project)
+    by_change = record_taken(records, project, found, given.ids, given.change)
+    for change, ids in by_change.items():
+        print(f"Recorded as taken in {project}/{change}: {', '.join(ids)}")
+    return 0
+
+
+def _stats(given: argparse.Namespace) -> int:
+    """Print each model's results in each recorded review."""
+    records = _records_named()
+    found, unread = read_records(records, given.project)
+    taken = {
+        place: read_taken(records.joinpath(*place, TAKEN_FILE))
+        for place in {(record.project, record.change) for record in found}
+    }
+    print(describe_stats(count_by_model(found, taken)))
+    for path in unread:
+        print(f"Not read, as it is not a findings file: {path}", file=sys.stderr)
+    return 0
 
 
 def describe_review(file: FindingsFile) -> str:

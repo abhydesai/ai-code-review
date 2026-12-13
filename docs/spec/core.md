@@ -39,8 +39,10 @@ completed, with or without criticals, and with 1 when it did not.
     it, with the suffix `.answers`. The project is the name of the checkout's folder.
     The change is a branch that points at the head commit, the checked out one first,
     with `/` written as `_`; it is the first 12 characters of the commit when no
-    branch points at it. The time is UTC. `--pull-request <number>` puts
-    `-pr<number>` before the suffix.
+    branch points at it. The commit is the one the findings file names, also when
+    the checkout moved during the review. The time is UTC. `--pull-request <number>`
+    puts `-pr<number>` before the suffix. A second record under the same name gets
+    `-2` after the commit.
   - A copy that cannot be written is reported on standard error. The review's exit
     code and its findings file stay as they were.
   - Nothing in a review reads the records. A run that asks no reviewer leaves the
@@ -53,6 +55,45 @@ prints PASS or FAIL with the reasons, and exits with 0 or 1.
 - It fails a findings file that is not a review of the commit given as `--head`.
 - An override lifts the round cap for the commit it names and nothing else. It does not
   pass an open critical or a review that did not complete.
+
+## The commands that read the records
+
+Both need `AI_CODE_REVIEW_RECORDS_DIR` and stop with an error without it.
+
+`ai-code-review taken [--checkout <folder>] [--change <name>] <finding id>...` records
+that the findings were taken into the code.
+
+- The project is the name of the checkout's folder. Each id is looked up in that
+  project's recorded reviews and added to `taken.json` in the folder of the change
+  that holds it.
+- An id that no recorded review holds is refused. An id that several changes hold is
+  refused until `--change` names one, because a finding's id comes from its file and
+  line, which two changes can share.
+- When one id is refused, none of the ids given is recorded.
+
+`ai-code-review stats [--project <name>]` prints one row for each project, change,
+recorded review and model.
+
+| Column | What it counts |
+|---|---|
+| PR | The number given to `run` with `--pull-request` |
+| Round | A completed review of a new head commit of the change, numbered in order of time. A second completed review of the same commit has the same number. A review that did not complete says so here and counts no findings |
+| Criticals raised | Findings the model raised that ended as `critical` or `pre_existing`, or as a suggestion whose text starts with "Raised as critical." |
+| Criticals confirmed | Of those, the ones that ended as `critical` |
+| Suggestions | Findings the model raised that ended as suggestions, the criticals that were not confirmed among them |
+| Suggestions taken | Of those, the ones listed in the change's `taken.json` |
+| Shared | The model's findings that another model also raised |
+| Cost, Seconds | The model's cost and time in the findings file |
+
+- A finding counts in the review that first reported it. A later review carries it in
+  its findings file and does not count it again.
+- A finding several models raised counts for each of them.
+- Anything that raised a finding has a row. The check for weakened checks, which calls
+  no model, appears as `ai-code-review`.
+- A file in the records folder that this version cannot read as a findings file is
+  left out and named on standard error.
+- Two findings about the same defect on different lines are two findings, as in the
+  review itself.
 
 ## How each step decides
 
@@ -131,8 +172,9 @@ before the reason is written to the findings file.
   own test setup. A head that makes every test pass or skip would settle a critical.
 - "A test failed" is read as exit code 1. Vitest also leaves with 1 when it cannot load
   the file, so a broken Vitest run on head with a passing base would make a critical.
-- The model keys are removed from a test run's environment. On a person's machine the
-  run can still open this repo's `.env` by its path.
+- The model keys and `AI_CODE_REVIEW_RECORDS_DIR` are removed from a test run's
+  environment. On a person's machine the run can still open this repo's `.env` by its
+  path.
 - A review that stops reports none of the findings its reviewers returned, although
   they were paid. The answers saved beside the findings file are not checked, and a
   second review of the same commit pays every reviewer again.
