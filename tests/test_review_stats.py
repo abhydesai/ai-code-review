@@ -17,7 +17,14 @@ from ai_code_review.taken_findings import TAKEN_FILE, read_taken, record_taken
 from tests.temporary_git_repo import start_repo
 
 
-def _finding(finding_id: str, kind: str, *raised_by: str, body: str = "") -> Finding:
+def _finding(
+    finding_id: str,
+    kind: str,
+    *raised_by: str,
+    body: str = "",
+    called_critical: tuple[str, ...] | None = None,
+) -> Finding:
+    """A finding; without `called_critical`, one from before the core recorded it."""
     return Finding(
         id=finding_id,
         kind=kind,
@@ -28,6 +35,7 @@ def _finding(finding_id: str, kind: str, *raised_by: str, body: str = "") -> Fin
         body=body,
         raised_by=raised_by,
         evidence="weakened_check" if kind == "critical" else "",
+        raised_as_critical_by=called_critical,
     )
 
 
@@ -269,3 +277,30 @@ def test_taken_refuses_a_records_folder_git_would_track(
     (repo / ".gitignore").write_text("records/\n")
     assert cli.main(["taken", "--checkout", str(checkout), "s1"]) == 0
     assert read_taken(records / "project" / "main" / TAKEN_FILE) == {"s1"}
+
+
+def test_a_critical_is_counted_only_for_the_models_the_finding_says_called_it_one(
+    tmp_path: Path,
+) -> None:
+    both = ("model-a", "model-b")
+    confirmed = _finding("c1", "critical", *both, called_critical=("model-a",))
+    not_confirmed = _finding("s1", "suggestion", *both, called_critical=("model-b",))
+    # The note in the text is not read when the finding says who called it critical.
+    quoting = _finding(
+        "s2", "suggestion", "model-a", body="Raised as critical.", called_critical=()
+    )
+    _record(
+        tmp_path,
+        "project/main/20261213T090000Z-aaa111.json",
+        "aaa111",
+        confirmed,
+        not_confirmed,
+        quoting,
+    )
+
+    rows = count_by_model(read_records(tmp_path)[0], {})
+
+    assert _counts(rows) == {
+        ("1", "model-a"): (1, 1, 2, 0, 2),
+        ("1", "model-b"): (1, 0, 1, 0, 2),
+    }

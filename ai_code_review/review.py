@@ -192,6 +192,7 @@ def _candidates(
             Candidate(
                 raised_by=(model,),
                 claims_critical=item.get("kind") == "critical",
+                raised_as_critical_by=(model,) if item.get("kind") == "critical" else (),
                 path=path,
                 line=line if on_a_line else 0,
                 # Without a line to stand on, the title keeps unlike findings apart.

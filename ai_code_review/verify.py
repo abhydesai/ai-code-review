@@ -88,6 +88,7 @@ def _from_weakened_check(check: WeakenedCheck, settings: Settings) -> Finding:
         body=body,
         raised_by=(THE_CORE,),
         evidence="weakened_check" if counts else "",
+        raised_as_critical_by=(THE_CORE,) if counts else (),
     )
 
 
@@ -102,6 +103,7 @@ def _finding(candidate: Candidate, kind: str, note: str = "", **more: Any) -> Fi
         title=candidate.title,
         body=f"{candidate.body}\n\n{note}".strip(),
         raised_by=candidate.raised_by,
+        raised_as_critical_by=candidate.raised_as_critical_by,
         **more,
     )
 

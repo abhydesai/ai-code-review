@@ -6,9 +6,8 @@ from itertools import groupby
 from ai_code_review.findings import Finding
 from ai_code_review.review_records import Record
 
-# The note the verifier or the second-round rule adds, on a new line, to the body of a
-# critical it turned into a suggestion. Its explanation follows and can run over
-# several paragraphs.
+# The note in the body of a critical that ended as a suggestion. It is read only for
+# a finding written before the findings file recorded who called it critical.
 RAISED_AS_CRITICAL = "Raised as critical."
 NOT_COMPLETED = "not completed"
 
@@ -85,8 +84,11 @@ def count_by_model(
                 for model in finding.raised_by:
                     row = by_model[model]
                     is_suggestion = finding.kind == "suggestion"
-                    row.criticals_raised += not is_suggestion or _was_critical(finding)
-                    row.criticals_confirmed += finding.kind == "critical"
+                    called_critical = _called_critical(finding, model)
+                    row.criticals_raised += called_critical
+                    row.criticals_confirmed += (
+                        called_critical and finding.kind == "critical"
+                    )
                     row.suggestions += is_suggestion
                     row.suggestions_taken += is_suggestion and finding.id in taken.get(
                         (project, change), ()
@@ -96,12 +98,17 @@ def count_by_model(
     return rows
 
 
-def _was_critical(finding: Finding) -> bool:
-    """Say whether a line of a suggestion's body starts with the note."""
-    # The note is read from text a model wrote around it, so this covers the ways the
-    # core adds it and not every text a reviewer could write.
+def _called_critical(finding: Finding, model: str) -> bool:
+    """Say whether the model raised the finding as critical."""
+    if finding.raised_as_critical_by is not None:
+        return model in finding.raised_as_critical_by
+    # An older finding does not say who called it critical, so every model that raised
+    # it is counted, and a suggestion is one when a line of its body starts with the
+    # note. That reading covers the ways the core wrote the note, not every text.
     lines = finding.body.splitlines()
-    return any(line.lstrip().startswith(RAISED_AS_CRITICAL) for line in lines)
+    return finding.kind != "suggestion" or any(
+        line.lstrip().startswith(RAISED_AS_CRITICAL) for line in lines
+    )
 
 
 _COLUMNS = (

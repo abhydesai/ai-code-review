@@ -550,3 +550,15 @@ built.
   records tells their own sessions to pass `--pull-request` and to run `taken`.
 - Rejected or not built: a line for `taken` and `--pull-request` in each project's
   `docs/agents/REVIEW.md`, which was the third step of this work's plan.
+
+### 2026-12-13: a finding records which reviewers called it critical
+
+- Why: `stats` counts the criticals each model raised. The findings file kept one
+  kind for a finding several models raised, and marked a critical that ended as a
+  suggestion only by a note in its text. Reading that note failed three times in
+  review, each time on another shape of text, and it could not tell which of several
+  models made the claim. The list is recorded when the candidates are folded, so the
+  count needs no text.
+- Rejected or not built: further fixes to the reading of the note, which stays only
+  for findings written before this. A new format number, since an older file still
+  reads.
