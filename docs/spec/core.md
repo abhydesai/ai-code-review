@@ -39,8 +39,10 @@ completed, with or without criticals, and with 1 when it did not.
     it, with the suffix `.answers`. The project is the name of the checkout's folder.
     The change is a branch that points at the head commit, the checked out one first,
     with `/` written as `_`; it is the first 12 characters of the commit when no
-    branch points at it. The time is UTC. `--pull-request <number>` puts
-    `-pr<number>` before the suffix.
+    branch points at it. The commit is the one the findings file names, also when
+    the checkout moved during the review. The time is UTC. `--pull-request <number>`
+    puts `-pr<number>` before the suffix. A second record under the same name gets
+    `-2` after the commit.
   - A copy that cannot be written is reported on standard error. The review's exit
     code and its findings file stay as they were.
   - Nothing in a review reads the records. A run that asks no reviewer leaves the
@@ -131,8 +133,9 @@ before the reason is written to the findings file.
   own test setup. A head that makes every test pass or skip would settle a critical.
 - "A test failed" is read as exit code 1. Vitest also leaves with 1 when it cannot load
   the file, so a broken Vitest run on head with a passing base would make a critical.
-- The model keys are removed from a test run's environment. On a person's machine the
-  run can still open this repo's `.env` by its path.
+- The model keys and `AI_CODE_REVIEW_RECORDS_DIR` are removed from a test run's
+  environment. On a person's machine the run can still open this repo's `.env` by its
+  path.
 - A review that stops reports none of the findings its reviewers returned, although
   they were paid. The answers saved beside the findings file are not checked, and a
   second review of the same commit pays every reviewer again.

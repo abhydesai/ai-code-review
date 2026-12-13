@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from ai_code_review.models import ModelError, read_environment_value
-from ai_code_review.run_git import commit_id, run_git
+from ai_code_review.run_git import run_git
 
 RECORDS_VARIABLE = "AI_CODE_REVIEW_RECORDS_DIR"
 
@@ -51,7 +51,7 @@ def check_records_folder(folder: Path) -> None:
 def save_record(
     records: Path,
     checkout: Path,
-    head: str,
+    commit: str,
     findings_file: Path,
     answers_folder: Path,
     pull_request: int | None = None,
@@ -59,26 +59,36 @@ def save_record(
 ) -> Path:
     """Copy the findings file and the answers folder under the project and the change.
 
-    Returns the copy of the findings file, `<project>/<change>/<time>-<commit>.json`,
-    with `-pr<number>` before the suffix when the pull request is given.
+    The commit is the one the review reviewed, as its findings file names it. Returns
+    the copy of the findings file, `<project>/<change>/<time>-<commit>.json`, with
+    `-pr<number>` before the suffix when the pull request is given. A second record
+    under the same name gets `-2` after the commit.
     """
-    commit = commit_id(checkout, head)
     folder = records / checkout.resolve().name / _change(checkout, commit)
     folder.mkdir(parents=True, exist_ok=True)
     time = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
     number = f"-pr{pull_request}" if pull_request is not None else ""
-    copy = folder / f"{time}-{commit[:12]}{number}.json"
+    copy, count = folder / f"{time}-{commit[:12]}{number}.json", 1
+    while copy.exists():
+        count += 1
+        copy = folder / f"{time}-{commit[:12]}-{count}{number}.json"
     shutil.copy(findings_file, copy)
     if answers_folder.is_dir():
-        shutil.copytree(answers_folder, copy.with_suffix(".answers"), dirs_exist_ok=True)
+        shutil.copytree(answers_folder, copy.with_suffix(".answers"))
     return copy
 
 
 def _change(checkout: Path, commit: str) -> str:
     """Name the change by a branch at the commit, the checked out one first."""
     current = run_git(checkout, "branch", "--show-current")[1].strip()
+    # `git branch --points-at` also lists a detached checkout, which is not a branch.
     listed = run_git(
-        checkout, "branch", "--points-at", commit, "--format=%(refname:short)"
+        checkout,
+        "for-each-ref",
+        "--points-at",
+        commit,
+        "--format=%(refname:short)",
+        "refs/heads",
     )[1]
     branches = [line for line in listed.splitlines() if line]
     if current in branches:

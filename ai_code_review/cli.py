@@ -100,11 +100,13 @@ def _run(given: argparse.Namespace) -> int:
     print(describe_review(file))
     print(f"\nWritten to {given.out}. The reviewers' answers are in {answers_folder}.")
     if records:
-        _record(records, given, answers_folder)
+        _record(records, given, file.head_commit, answers_folder)
     return 0 if file.completed else 1
 
 
-def _record(records: Path, given: argparse.Namespace, answers_folder: Path) -> None:
+def _record(
+    records: Path, given: argparse.Namespace, commit: str, answers_folder: Path
+) -> None:
     """Keep a copy of the review in the records folder, and say where or why not."""
     # The review is done and paid for, so a copy that fails is reported and the
     # review's result stands. This covers a folder or file that cannot be written,
@@ -113,7 +115,7 @@ def _record(records: Path, given: argparse.Namespace, answers_folder: Path) -> N
         copy = save_record(
             records,
             given.checkout,
-            given.head,
+            commit,
             given.out,
             answers_folder,
             given.pull_request,

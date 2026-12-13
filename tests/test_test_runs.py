@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from ai_code_review.review_records import RECORDS_VARIABLE
 from ai_code_review.test_runs import (
     MODEL_KEY_NAMES,
     TEST_LAUNCHER_VARIABLE,
@@ -70,12 +71,13 @@ def test_a_run_sees_only_committed_files_and_no_model_keys(
 ) -> None:
     base, head = _two_commits(repo)
     (repo / ".env").write_text("A_KEY=made-up\n")
-    for name in MODEL_KEY_NAMES:
+    left_out = (*MODEL_KEY_NAMES, RECORDS_VARIABLE)
+    for name in left_out:
         monkeypatch.setenv(name, "made-up")
     monkeypatch.setenv("KEPT_FOR_THE_RUN", "yes")
     script = (
         "import os\n"
-        f"assert not any(name in os.environ for name in {MODEL_KEY_NAMES!r})\n"
+        f"assert not any(name in os.environ for name in {left_out!r})\n"
         "assert os.environ['KEPT_FOR_THE_RUN'] == 'yes'\n"
         "assert not os.path.exists('.env')\n"
     )
