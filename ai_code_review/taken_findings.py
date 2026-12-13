@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from ai_code_review.review_records import Record, RecordsError
+from ai_code_review.review_records import Record, RecordsError, change_folder_name
 
 TAKEN_FILE = "taken.json"
 
@@ -16,6 +16,7 @@ def record_taken(
     A finding is looked up among the project's recorded reviews. An id no review holds
     is refused, and so is one that several changes hold when no change is named.
     """
+    change = change_folder_name(change)
     by_change: dict[str, list[str]] = {}
     for finding_id in ids:
         holders = sorted(

@@ -180,6 +180,7 @@ def _records_named() -> Path:
     records = records_folder()
     if not records:
         raise RecordsError(f"{RECORDS_VARIABLE} is not set, so no review is recorded")
+    check_records_folder(records)
     return records
 
 

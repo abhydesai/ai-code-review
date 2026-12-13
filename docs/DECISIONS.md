@@ -542,3 +542,11 @@ built.
 - Rejected or not built: working out from the next commit's diff which suggestions
   were taken, which cannot tell a taken suggestion from a line changed for another
   reason. A verdict on each critical as right or wrong.
+
+### 2026-12-13: a project's review document does not mention the records
+
+- Why: the owner's choice. The records are one person's own bookkeeping, and a project
+  made from a template keeps none, so `taken` would fail there. The person who keeps
+  records tells their own sessions to pass `--pull-request` and to run `taken`.
+- Rejected or not built: a line for `taken` and `--pull-request` in each project's
+  `docs/agents/REVIEW.md`, which was the third step of this work's plan.
