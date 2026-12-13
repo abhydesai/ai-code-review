@@ -64,8 +64,8 @@ round and model:
 - A round is a completed review of a new head commit of the change, numbered in order.
 - A finding carried over from an earlier round counts once, in the round that first
   reported it.
-- A finding several models raised counts for each of them, and the table marks it as
-  shared.
+- A finding several models raised counts for each of them. A column counts the
+  model's findings that another model also raised.
 - The table states counts. It gives no verdict on a model.
 
 ## Plan
@@ -74,7 +74,7 @@ Each step is one pull request.
 
 - [x] 1. The records folder: the variable, the git check before any model call, the
       copy at the end of `run`, `--pull-request`. Spec, changelog, version.
-- [ ] 2. `taken` and `stats`. Spec, changelog, version, and the decisions entry that
+- [x] 2. `taken` and `stats`. Spec, changelog, version, and the decisions entry that
       replaces "no `ai-code-review stats` command" of 2026-12-04.
 - [ ] 3. In each project that reviews with this tool, `docs/agents/REVIEW.md` gains the
       `taken` command. Documents only, one pull request for each project.
@@ -87,6 +87,5 @@ Each step is one pull request.
 
 ## Notes for the next session
 
-Step 1 is built. The owner approved the plan on 2026-12-13 and agreed that `stats`
-replaces the entry of 2026-12-04 against a `stats` command; step 2 writes the new
-entry. Step 2 is next.
+Steps 1 and 2 are built. Step 3 is next: one documents-only pull request in each
+project that reviews with this tool.

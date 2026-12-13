@@ -104,6 +104,18 @@ copies each review's findings file and answers into
 `-pr<number>` to that name. The folder must be outside any git repo, or ignored by the
 repo it is in. Otherwise `run` stops with an error before it calls a model.
 
+Two commands read these records:
+
+```
+ai-code-review taken --checkout <project folder> <finding id>...
+ai-code-review stats [--project <name>]
+```
+
+`taken` records that the findings were taken into the code. Run it after applying a
+suggestion; the ids are in the findings file. `stats` prints one row for each project,
+change, round and model: the criticals the model raised and how many were confirmed,
+its suggestions and how many were taken, and its cost and time.
+
 `gate` prints PASS or FAIL with the reasons. It passes only when the review completed, no
 critical is open, and the change has not reached the round cap.
 

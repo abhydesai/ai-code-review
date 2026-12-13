@@ -530,3 +530,15 @@ built.
   a review, which holds only while every session follows it. Naming the folder in
   `.ai-code-review.toml`, which is committed and would put one machine's path in the
   project. A default folder when the variable is not set.
+
+### 2026-12-13: `ai-code-review stats` counts each model's results from the recorded reviews
+
+- Why: the owner wants, for each project, the criticals each model raised and how many
+  were confirmed, and its suggestions and how many were taken, for each review. The
+  entry of 2026-12-04, "no `ai-code-review stats` command", was about a command that
+  needed a person's verdict on each critical. This one counts what the core recorded
+  and what `ai-code-review taken` was told, so that entry's reason does not apply, and
+  this entry replaces it. The table states counts and gives no verdict on a model.
+- Rejected or not built: working out from the next commit's diff which suggestions
+  were taken, which cannot tell a taken suggestion from a line changed for another
+  reason. A verdict on each critical as right or wrong.

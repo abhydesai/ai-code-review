@@ -82,7 +82,9 @@ so a person can read what the reviewers that answered returned.
 
 When the environment variable `AI_CODE_REVIEW_RECORDS_DIR` names a folder, `run` keeps
 a copy of every review there, under the project and the change. `run` refuses a folder
-whose files git would offer to commit.
+whose files git would offer to commit. `ai-code-review taken` records which findings
+were taken into the code, and `ai-code-review stats` prints what each model raised in
+each recorded review.
 
 The commands' options, how each step decides, and the limits of the rules as built are
 in `docs/spec/core.md`.

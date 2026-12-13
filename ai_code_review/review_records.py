@@ -1,13 +1,21 @@
 """Keeps a copy of each review's findings file and answers in a folder a person names."""
 
+import glob
+import re
 import shutil
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from ai_code_review.findings import FindingsError, FindingsFile, read_findings_file
 from ai_code_review.models import ModelError, read_environment_value
 from ai_code_review.run_git import run_git
 
 RECORDS_VARIABLE = "AI_CODE_REVIEW_RECORDS_DIR"
+# `<time>-<commit>.json`, with `-<count>` and `-pr<number>` before the suffix if given.
+_RECORD_NAME = re.compile(
+    r"(?P<time>\d{8}T\d{6}Z)-[0-9a-f]+(-\d+)?(-pr(?P<pull_request>\d+))?\.json"
+)
 
 
 class RecordsError(ValueError):
@@ -64,7 +72,7 @@ def save_record(
     `-pr<number>` before the suffix when the pull request is given. A second record
     under the same name gets `-2` after the commit.
     """
-    folder = records / checkout.resolve().name / _change(checkout, commit)
+    folder = records / project_name(checkout) / _change(checkout, commit)
     folder.mkdir(parents=True, exist_ok=True)
     time = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
     number = f"-pr{pull_request}" if pull_request is not None else ""
@@ -98,3 +106,43 @@ def _change(checkout: Path, commit: str) -> str:
 
 def _as_folder_name(branch: str) -> str:
     return branch.replace("/", "_")
+
+
+@dataclass(frozen=True)
+class Record:
+    """One recorded review, with what its place and name in the records folder say."""
+
+    project: str
+    change: str
+    time: str
+    pull_request: int | None
+    review: FindingsFile
+
+
+def read_records(records: Path, project: str = "") -> tuple[list[Record], list[Path]]:
+    """Return the recorded reviews, oldest first, and the files that could not be read.
+
+    With a project, only that project's records. A file is left out, and listed, when
+    it is not a findings file this version reads.
+    """
+    found: list[Record] = []
+    unread: list[Path] = []
+    for path in sorted(records.glob(f"{glob.escape(project) or '*'}/*/*.json")):
+        named = _RECORD_NAME.fullmatch(path.name)
+        if not named:
+            continue
+        try:
+            review = read_findings_file(path)
+        except FindingsError:
+            unread.append(path)
+            continue
+        number = int(named["pull_request"]) if named["pull_request"] else None
+        found.append(
+            Record(path.parts[-3], path.parts[-2], named["time"], number, review)
+        )
+    return sorted(found, key=lambda record: record.time), unread
+
+
+def project_name(checkout: Path) -> str:
+    """Name the project a checkout's reviews are recorded under."""
+    return checkout.resolve().name

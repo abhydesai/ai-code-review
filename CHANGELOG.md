@@ -3,6 +3,17 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.13.1
+
+- `ai-code-review taken <finding id>...` records the findings of a recorded review that
+  were taken into the code. `ai-code-review stats` prints, for each project, change,
+  round and model, the criticals the model raised and how many were confirmed, its
+  suggestions and how many were taken, and its cost and time. Both read the folder
+  that `AI_CODE_REVIEW_RECORDS_DIR` names.
+- A record is filed under the commit its findings file names, also when the checkout
+  moved during the review. A detached checkout is no longer taken for a branch. A
+  second record under the same name is kept beside the first.
+
 ## 2026.12.13
 
 - `run` keeps a copy of every review when `AI_CODE_REVIEW_RECORDS_DIR` names a folder,
