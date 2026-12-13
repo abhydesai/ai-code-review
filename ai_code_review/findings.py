@@ -47,6 +47,9 @@ class Finding:
     evidence: str = ""
     reproduction: Reproduction | None = None
     settled_at: str = ""
+    # The reviewers that called it critical, whatever kind it ended as. None in a
+    # finding written before the core recorded this.
+    raised_as_critical_by: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -60,6 +63,7 @@ class Candidate:
     anchor: str
     title: str
     body: str
+    raised_as_critical_by: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -92,8 +96,9 @@ def finding_id(path: str, anchor: str) -> str:
 def fold_candidates(candidates: Iterable[Candidate]) -> tuple[Candidate, ...]:
     """Fold candidates about the same line of the same file into one.
 
-    The folded candidate names every reviewer that raised it. It claims a critical if
-    any of them did, and keeps the words of the first that did, or of the first.
+    The folded candidate names every reviewer that raised it, and those that called it
+    critical. It claims a critical if any of them did, and keeps the words of the first
+    that did, or of the first.
     """
     folded: dict[str, Candidate] = {}
     for candidate in candidates:
@@ -107,6 +112,11 @@ def fold_candidates(candidates: Iterable[Candidate]) -> tuple[Candidate, ...]:
             worded,
             raised_by=tuple(dict.fromkeys(kept.raised_by + candidate.raised_by)),
             claims_critical=kept.claims_critical or candidate.claims_critical,
+            raised_as_critical_by=tuple(
+                dict.fromkeys(
+                    kept.raised_as_critical_by + candidate.raised_as_critical_by
+                )
+            ),
         )
     return tuple(folded.values())
 
@@ -195,6 +205,10 @@ def _check_finding(finding: Finding) -> None:
         raise FindingsError(f"{where} has the unknown kind {finding.kind!r}")
     if finding.line < 0:
         raise FindingsError(f"{where} has a negative line")
+    if not set(finding.raised_as_critical_by or ()) <= set(finding.raised_by):
+        raise FindingsError(
+            f"{where} was called critical by someone who did not raise it"
+        )
     if finding.evidence not in ("", *EVIDENCE_KINDS):
         raise FindingsError(f"{where} has evidence the core cannot check")
     if (finding.evidence == "reproduction") != (finding.reproduction is not None):
@@ -231,11 +245,17 @@ def _check_critical(finding: Finding, where: str) -> None:
 
 def _parse_finding(data: object) -> Finding:
     """Turn one finding of a findings file into its shape."""
+    if isinstance(data, dict):
+        # A finding written before the core recorded who called it critical.
+        data = {"raised_as_critical_by": None, **data}
     values = _values(Finding, data, "a finding")
-    raised_by = values["raised_by"]
-    if not isinstance(raised_by, list) or not all(isinstance(v, str) for v in raised_by):
-        raise FindingsError("a finding: raised_by must be a list of strings")
-    values["raised_by"] = tuple(raised_by)
+    for name in ("raised_by", "raised_as_critical_by"):
+        models = values[name]
+        if models is None and name == "raised_as_critical_by":
+            continue
+        if not isinstance(models, list) or not all(isinstance(v, str) for v in models):
+            raise FindingsError(f"a finding: {name} must be a list of strings")
+        values[name] = tuple(models)
     if values["reproduction"] is not None:
         reproduction = _values(Reproduction, values["reproduction"], "a reproduction")
         values["reproduction"] = Reproduction(**reproduction)

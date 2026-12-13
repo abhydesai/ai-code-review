@@ -14,7 +14,8 @@ from ai_code_review.run_git import run_git
 RECORDS_VARIABLE = "AI_CODE_REVIEW_RECORDS_DIR"
 # `<time>-<commit>.json`, with `-<count>` and `-pr<number>` before the suffix if given.
 _RECORD_NAME = re.compile(
-    r"(?P<time>\d{8}T\d{6}Z)-[0-9a-f]+(-\d+)?(-pr(?P<pull_request>\d+))?\.json"
+    r"(?P<time>\d{8}T\d{6}Z)-[0-9a-f]+(-(?P<count>\d+))?"
+    r"(-pr(?P<pull_request>\d+))?\.json"
 )
 
 
@@ -100,11 +101,12 @@ def _change(checkout: Path, commit: str) -> str:
     )[1]
     branches = [line for line in listed.splitlines() if line]
     if current in branches:
-        return _as_folder_name(current)
-    return _as_folder_name(branches[0]) if branches else commit[:12]
+        return change_folder_name(current)
+    return change_folder_name(branches[0]) if branches else commit[:12]
 
 
-def _as_folder_name(branch: str) -> str:
+def change_folder_name(branch: str) -> str:
+    """Return the name of the folder a branch's reviews are recorded in."""
     return branch.replace("/", "_")
 
 
@@ -117,6 +119,13 @@ class Record:
     time: str
     pull_request: int | None
     review: FindingsFile
+    # Above 1 for a later record under the same time and commit.
+    count: int = 1
+
+    @property
+    def order(self) -> tuple[str, int]:
+        """Where the record comes among the others, by time and then by count."""
+        return self.time, self.count
 
 
 def read_records(records: Path, project: str = "") -> tuple[list[Record], list[Path]]:
@@ -138,9 +147,16 @@ def read_records(records: Path, project: str = "") -> tuple[list[Record], list[P
             continue
         number = int(named["pull_request"]) if named["pull_request"] else None
         found.append(
-            Record(path.parts[-3], path.parts[-2], named["time"], number, review)
+            Record(
+                path.parts[-3],
+                path.parts[-2],
+                named["time"],
+                number,
+                review,
+                int(named["count"] or 1),
+            )
         )
-    return sorted(found, key=lambda record: record.time), unread
+    return sorted(found, key=lambda record: record.order), unread
 
 
 def project_name(checkout: Path) -> str:

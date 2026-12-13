@@ -161,6 +161,21 @@ def test_a_findings_file_written_before_models_were_timed_reads_with_no_time() -
     assert parse_findings_file(data) == older
 
 
+def test_a_finding_says_who_called_it_critical_and_an_older_one_reads_as_not_known() -> (
+    None
+):
+    called = replace(SUGGESTION, raised_as_critical_by=SUGGESTION.raised_by)
+    file = replace(COMPLETED, findings=(called,))
+    data = _as_written(file)
+    assert parse_findings_file(data) == file
+    del data["findings"][0]["raised_as_critical_by"]
+    (older,) = parse_findings_file(data).findings
+    assert older.raised_as_critical_by is None
+    data["findings"][0]["raised_as_critical_by"] = ["another/model"]
+    with pytest.raises(FindingsError, match="who did not raise it"):
+        parse_findings_file(data)
+
+
 @pytest.mark.parametrize("text", [None, "", "not json", "[]", '{"format": 1}'])
 def test_a_file_that_is_missing_or_not_a_findings_file_is_refused(
     tmp_path: Path, text: str | None
@@ -190,6 +205,7 @@ def _candidate(
     return Candidate(
         raised_by=(model,),
         claims_critical=critical,
+        raised_as_critical_by=(model,) if critical else (),
         path="app/total.py",
         line=4,
         anchor=line,
@@ -221,6 +237,7 @@ def test_a_folded_candidate_claims_a_critical_if_any_reviewer_did_in_its_words()
     assert folded.claims_critical
     assert folded.title == "what model-b says"
     assert folded.raised_by == ("model-a", "model-b", "model-c")
+    assert folded.raised_as_critical_by == ("model-b", "model-c")
 
 
 def test_candidates_about_different_lines_or_files_stay_apart_in_their_order() -> None:

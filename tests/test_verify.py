@@ -33,6 +33,7 @@ REPRODUCTION = {
 CRITICAL = Candidate(
     raised_by=("model-a", "model-b"),
     claims_critical=True,
+    raised_as_critical_by=("model-a",),
     path="app.py",
     line=2,
     anchor="    return a - b",
@@ -80,6 +81,7 @@ def test_a_reproduction_that_fails_on_head_and_passes_on_base_makes_a_critical(
     (finding,), _, runs = _verify(scope, tmp_path)
     assert (finding.kind, finding.evidence) == ("critical", "reproduction")
     assert finding.raised_by == ("model-a", "model-b")
+    assert finding.raised_as_critical_by == ("model-a",)
     assert finding.reproduction.test_text == REPRODUCTION["test_text"]
     assert runs[0][1:3] == (scope.merge_base, scope.head_commit)
     assert runs[0][6] == SETTINGS.test_commands

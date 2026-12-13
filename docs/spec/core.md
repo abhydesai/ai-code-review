@@ -14,7 +14,10 @@ completed, with or without criticals, and with 1 when it did not.
 - The last review's findings file is the one given with `--previous`. Without it, `run`
   uses the file at `--out` when it exists and its commit leads to the one under review.
 - The findings file records what the review cost and how long it took, in total and
-  for each model, and the version of the core that wrote it. A model's time runs from
+  for each model, and the version of the core that wrote it. Each finding names the
+  reviewers that raised it and, in `raised_as_critical_by`, those that called it
+  critical. The check for weakened checks is named there for a critical it makes. A
+  finding written before this was recorded reads with no such list. A model's time runs from
   the question to its answer, tool calls included. A findings file in an earlier format
   is refused; one written before the times were recorded reads with no time.
 - Each reviewer's answer is written, as the model returned it, to a folder named after
@@ -58,7 +61,8 @@ prints PASS or FAIL with the reasons, and exits with 0 or 1.
 
 ## The commands that read the records
 
-Both need `AI_CODE_REVIEW_RECORDS_DIR` and stop with an error without it.
+Both need `AI_CODE_REVIEW_RECORDS_DIR` and stop with an error without it, or when
+git would track the folder it names.
 
 `ai-code-review taken [--checkout <folder>] [--change <name>] <finding id>...` records
 that the findings were taken into the code.
@@ -68,7 +72,8 @@ that the findings were taken into the code.
   that holds it.
 - An id that no recorded review holds is refused. An id that several changes hold is
   refused until `--change` names one, because a finding's id comes from its file and
-  line, which two changes can share.
+  line, which two changes can share. `--change` takes the folder's name or the
+  branch's.
 - When one id is refused, none of the ids given is recorded.
 
 `ai-code-review stats [--project <name>]` prints one row for each project, change,
@@ -77,8 +82,9 @@ recorded review and model.
 | Column | What it counts |
 |---|---|
 | PR | The number given to `run` with `--pull-request` |
-| Round | A completed review of a new head commit of the change, numbered in order of time. A second completed review of the same commit has the same number. A review that did not complete says so here and counts no findings |
-| Criticals raised | Findings the model raised that ended as `critical` or `pre_existing`, or as a suggestion whose text starts with "Raised as critical." |
+| Round | A completed review of a new head commit of the change, numbered in order of time. A later completed review of the same commit has the same number. A review that did not complete says so here and counts no findings |
+| Reviewed | The time in the record's name, which tells two reviews of one round apart |
+| Criticals raised | Findings the model called critical, as each finding's `raised_as_critical_by` names them |
 | Criticals confirmed | Of those, the ones that ended as `critical` |
 | Suggestions | Findings the model raised that ended as suggestions, the criticals that were not confirmed among them |
 | Suggestions taken | Of those, the ones listed in the change's `taken.json` |
@@ -94,6 +100,15 @@ recorded review and model.
   left out and named on standard error.
 - Two findings about the same defect on different lines are two findings, as in the
   review itself.
+- A finding written before version 2026.12.13.2 does not name who called it critical.
+  For such a finding every model that raised it is counted, when it ended as
+  `critical` or `pre_existing`, or as a suggestion in which a line starts with
+  "Raised as critical.". That reading covers the ways the core wrote the note, and a
+  reviewer's own line that starts with it is counted too.
+- A change is a branch's name. A branch name used again for a later pull request
+  continues the earlier one's rounds and its taken findings.
+- A suggestion that a later review reports again is counted for the models of the
+  review that first reported it.
 
 ## How each step decides
 

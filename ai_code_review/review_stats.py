@@ -3,10 +3,11 @@
 from dataclasses import dataclass
 from itertools import groupby
 
+from ai_code_review.findings import Finding
 from ai_code_review.review_records import Record
 
-# How the verifier and the second-round rule start the body of a critical they turned
-# into a suggestion.
+# The note in the body of a critical that ended as a suggestion. It is read only for
+# a finding written before the findings file recorded who called it critical.
 RAISED_AS_CRITICAL = "Raised as critical."
 NOT_COMPLETED = "not completed"
 
@@ -19,6 +20,7 @@ class ModelInReview:
     change: str
     pull_request: int | None
     round: str
+    reviewed_at: str
     model: str
     criticals_raised: int = 0
     criticals_confirmed: int = 0
@@ -44,18 +46,26 @@ def count_by_model(
         return record.project, record.change
 
     for (project, change), reviews in groupby(sorted(records, key=place), key=place):
-        round_number, last_commit, seen = 0, "", set[str]()
-        for record in sorted(reviews, key=lambda one: one.time):
+        round_of_commit: dict[str, int] = {}
+        seen = set[str]()
+        for record in sorted(reviews, key=lambda one: one.order):
             review = record.review
-            if review.completed and review.head_commit != last_commit:
-                round_number, last_commit = round_number + 1, review.head_commit
-            label = str(round_number) if review.completed else NOT_COMPLETED
+            label = NOT_COMPLETED
+            if review.completed:
+                number = round_of_commit.setdefault(
+                    review.head_commit, len(round_of_commit) + 1
+                )
+                label = str(number)
             # A review that did not complete reports no findings of its own; the ones
             # in its file are carried from the review before it.
             new = [f for f in review.findings if review.completed and f.id not in seen]
             seen.update(finding.id for finding in new)
             models = dict.fromkeys(
-                [*review.cost_by_model_usd, *(m for f in new for m in f.raised_by)]
+                [
+                    *review.cost_by_model_usd,
+                    *review.seconds_by_model,
+                    *(m for f in new for m in f.raised_by),
+                ]
             )
             by_model = {
                 model: ModelInReview(
@@ -63,6 +73,7 @@ def count_by_model(
                     change,
                     record.pull_request,
                     label,
+                    record.time,
                     model,
                     cost_usd=review.cost_by_model_usd.get(model, 0.0),
                     seconds=review.seconds_by_model.get(model, 0.0),
@@ -73,10 +84,11 @@ def count_by_model(
                 for model in finding.raised_by:
                     row = by_model[model]
                     is_suggestion = finding.kind == "suggestion"
-                    row.criticals_raised += (
-                        not is_suggestion or RAISED_AS_CRITICAL in finding.body
+                    called_critical = _called_critical(finding, model)
+                    row.criticals_raised += called_critical
+                    row.criticals_confirmed += (
+                        called_critical and finding.kind == "critical"
                     )
-                    row.criticals_confirmed += finding.kind == "critical"
                     row.suggestions += is_suggestion
                     row.suggestions_taken += is_suggestion and finding.id in taken.get(
                         (project, change), ()
@@ -86,11 +98,25 @@ def count_by_model(
     return rows
 
 
+def _called_critical(finding: Finding, model: str) -> bool:
+    """Say whether the model raised the finding as critical."""
+    if finding.raised_as_critical_by is not None:
+        return model in finding.raised_as_critical_by
+    # An older finding does not say who called it critical, so every model that raised
+    # it is counted, and a suggestion is one when a line of its body starts with the
+    # note. That reading covers the ways the core wrote the note, not every text.
+    lines = finding.body.splitlines()
+    return finding.kind != "suggestion" or any(
+        line.lstrip().startswith(RAISED_AS_CRITICAL) for line in lines
+    )
+
+
 _COLUMNS = (
     "Project",
     "Change",
     "PR",
     "Round",
+    "Reviewed",
     "Model",
     "Criticals raised",
     "Criticals confirmed",
@@ -117,6 +143,7 @@ def describe_stats(rows: list[ModelInReview]) -> str:
             row.change,
             str(row.pull_request or ""),
             row.round,
+            row.reviewed_at,
             row.model,
             str(row.criticals_raised),
             str(row.criticals_confirmed),
@@ -128,7 +155,9 @@ def describe_stats(rows: list[ModelInReview]) -> str:
         )
         for row in rows
     ]
-    widths = [max(len(line[i]) for line in (_COLUMNS, *cells)) for i in range(12)]
+    widths = [
+        max(len(line[i]) for line in (_COLUMNS, *cells)) for i in range(len(_COLUMNS))
+    ]
     lines = [
         "  ".join(cell.ljust(width) for cell, width in zip(line, widths, strict=True))
         for line in (_COLUMNS, *cells)

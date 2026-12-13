@@ -3,6 +3,24 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.13.2
+
+- Each finding in the findings file names the reviewers that called it critical, in
+  `raised_as_critical_by`, whatever kind it ended as. A findings file from an earlier
+  version still reads. A version before this one refuses a findings file that this
+  one wrote.
+- `stats` counts a critical for the models the finding names, so a model that raised
+  the same finding as a suggestion is not counted. For a finding from an earlier
+  version, it counts every model that raised it, and takes a suggestion as raised as
+  critical when a line of its text starts with the note that says so; a suggestion
+  that quoted the note inside a sentence was counted too.
+- `stats` shows when each review was recorded, in the column `Reviewed`. A commit
+  reviewed again after another one keeps its round number. Two records under the
+  same time, commit and pull request are read in the order they were written. A model
+  that spent time and no money has a row.
+- `taken` and `stats` refuse a records folder git would track, as `run` does, and
+  `--change` takes a branch name with a slash.
+
 ## 2026.12.13.1
 
 - `ai-code-review taken <finding id>...` records the findings of a recorded review that
