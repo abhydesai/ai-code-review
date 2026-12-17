@@ -129,7 +129,7 @@ at once.
 
 | Setting | Without the file |
 |---|---|
-| Reviewers: the models that each read the whole diff | `openai/gpt-6.2-sol-pro`, `google/gemini-4-carbon`, `moonshotai/kimi-k3.1-pro` and `qwen/qwen4-max`, through OpenRouter |
+| Reviewers: the models that each read the whole diff | `openai/gpt-6.2-sol-pro`, `google/gemini-4-hydrogen`, `moonshotai/kimi-k3.1-pro` and `qwen/qwen4-max`, through OpenRouter |
 | Which kinds of evidence can make a critical | A test or command the core runs, and an added skip |
 | Round cap and round warning | 6 and 3 |
 | Spending caps: for one review of a commit, and for one pull request across its rounds | $6 and $20. A review that reaches a cap stops as not completed |

@@ -562,3 +562,11 @@ built.
 - Rejected or not built: further fixes to the reading of the note, which stays only
   for findings written before this. A new format number, since an older file still
   reads.
+
+### 2026-12-16: `google/gemini-4-hydrogen` replaces `google/gemini-4-carbon` among the default reviewers
+
+- Why: the user's choice. Carbon was the slowest of the four and cost the most in each
+  round. This replaces carbon in the list of the entry of 2026-12-08 on the four default
+  reviewers; the other three and the verifier are unchanged.
+- Rejected or not built: leaving carbon as the default and naming the reviewers in each
+  project's settings file, since a project with no settings file would still get it.

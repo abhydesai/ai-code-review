@@ -21,7 +21,7 @@ class Settings:
 
     reviewers: tuple[str, ...] = (
         "openai/gpt-6.2-sol-pro",
-        "google/gemini-4-carbon",
+        "google/gemini-4-hydrogen",
         "moonshotai/kimi-k3.1-pro",
         "qwen/qwen4-max",
     )

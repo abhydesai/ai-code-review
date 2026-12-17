@@ -3,6 +3,13 @@
 What changed in each version that a user of `ai-code-review` would notice. The newest
 version is first.
 
+## 2026.12.16
+
+- The default reviewers are now `openai/gpt-6.2-sol-pro`, `google/gemini-4-hydrogen`,
+  `moonshotai/kimi-k3.1-pro` and `qwen/qwen4-max`: `google/gemini-4-hydrogen` replaces
+  `google/gemini-4-carbon`. A project that names its reviewers in `.ai-code-review.toml`
+  is not changed.
+
 ## 2026.12.13.2
 
 - Each finding in the findings file names the reviewers that called it critical, in
