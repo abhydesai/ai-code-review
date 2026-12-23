@@ -562,3 +562,9 @@ built.
 - Rejected or not built: further fixes to the reading of the note, which stays only
   for findings written before this. A new format number, since an older file still
   reads.
+
+### 2026-12-22: the default verifier is `claude-opus-5-6`
+
+- Why: the user's choice, when Claude Opus 5.6 came out on Dec 21 2026 at the same
+  prices as Opus 5.5. This replaces the verifier of the entry of 2026-12-03. Opus 5.5
+  keeps its price, so a settings file that names it still runs.

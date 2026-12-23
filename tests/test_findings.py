@@ -55,9 +55,9 @@ COMPLETED = FindingsFile(
     rounds=1,
     cost_usd=0.4,
     pull_request_cost_usd=0.4,
-    cost_by_model_usd={"openai/gpt-6.2-sol": 0.3, "claude-opus-5-5": 0.1},
+    cost_by_model_usd={"openai/gpt-6.2-sol": 0.3, "claude-opus-5-6": 0.1},
     seconds=95.0,
-    seconds_by_model={"openai/gpt-6.2-sol": 80.0, "claude-opus-5-5": 12.5},
+    seconds_by_model={"openai/gpt-6.2-sol": 80.0, "claude-opus-5-6": 12.5},
     findings=(SUGGESTION, CRITICAL),
 )
 

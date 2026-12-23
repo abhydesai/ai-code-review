@@ -104,7 +104,7 @@ def test_an_anthropic_model_gets_its_tool_result_back_with_its_whole_reply() -> 
     )
     spending = Spending(cap_usd=100)
     answer = ask_model(
-        ANTHROPIC, "claude-opus-5-5", "system", "prompt", [ECHO], spending, server
+        ANTHROPIC, "claude-opus-5-6", "system", "prompt", [ECHO], spending, server
     )
     assert answer == "done"
     second = server.requests[1]
@@ -156,8 +156,20 @@ def test_cached_tokens_are_costed_at_their_own_prices() -> None:
         "usage": usage,
     }
     spending = Spending(cap_usd=100)
-    ask_model(ANTHROPIC, "claude-opus-5-5", "s", "p", [], spending, Server(reply))
+    ask_model(ANTHROPIC, "claude-opus-5-6", "s", "p", [], spending, Server(reply))
     assert spending.spent_usd == pytest.approx(5.0 + 0.2)
+
+
+def test_a_sonnet_verifier_is_costed_at_its_own_prices() -> None:
+    usage = {"input_tokens": 1_000_000, "output_tokens": 1_000_000}
+    reply = {
+        "content": [{"type": "text", "text": "ok"}],
+        "stop_reason": "end_turn",
+        "usage": usage,
+    }
+    spending = Spending(cap_usd=100)
+    ask_model(ANTHROPIC, "claude-sonnet-5-6", "s", "p", [], spending, Server(reply))
+    assert spending.spent_usd == pytest.approx(2.0 + 10.0)
 
 
 def test_no_call_is_made_once_the_spending_cap_is_reached() -> None:
@@ -191,7 +203,7 @@ def test_an_anthropic_model_that_stops_without_an_answer_is_an_error(
 ) -> None:
     server = Server(_anthropic([{"type": "text", "text": "partial"}], stopped))
     with pytest.raises(ModelError, match=stopped):
-        ask_model(ANTHROPIC, "claude-opus-5-5", "s", "p", [], Spending(100), server)
+        ask_model(ANTHROPIC, "claude-opus-5-6", "s", "p", [], Spending(100), server)
 
 
 def test_an_anthropic_model_without_a_known_price_is_refused_before_any_call() -> None:
@@ -290,7 +302,7 @@ def test_an_openrouter_tool_call_the_core_cannot_read_is_a_model_error(
 def test_an_anthropic_block_the_core_cannot_read_is_a_model_error() -> None:
     server = Server(_anthropic([{"type": "tool_use", "name": "echo"}], "tool_use"))
     with pytest.raises(ModelError):
-        ask_model(ANTHROPIC, "claude-opus-5-5", "s", "p", [ECHO], Spending(100), server)
+        ask_model(ANTHROPIC, "claude-opus-5-6", "s", "p", [ECHO], Spending(100), server)
 
 
 def test_a_key_saved_with_a_newline_at_its_end_is_sent_without_it(
@@ -308,7 +320,7 @@ def test_a_key_a_header_cannot_carry_is_an_error_that_names_it_and_hides_its_val
     monkeypatch.setenv("ANTHROPIC_API_KEY", "first-half\nsecond-half")
     server = Server()
     with pytest.raises(ModelError, match="ANTHROPIC_API_KEY") as raised:
-        ask_model(ANTHROPIC, "claude-opus-5-5", "s", "p", [], Spending(100), server)
+        ask_model(ANTHROPIC, "claude-opus-5-6", "s", "p", [], Spending(100), server)
     assert "first-half" not in str(raised.value)
     assert "second-half" not in str(raised.value)
     assert server.requests == []
@@ -435,7 +447,7 @@ def test_an_anthropic_answer_with_a_problem_is_sent_back_once_with_the_problem()
     )
     answer = ask_model(
         ANTHROPIC,
-        "claude-opus-5-5",
+        "claude-opus-5-6",
         "s",
         "p",
         [],
