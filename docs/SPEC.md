@@ -137,7 +137,7 @@ at once.
 | Excluded paths: the paths the review skips | None |
 | Test commands: what the core may run as a reproduction | pytest and Vitest, each on one test file. The pytest command sets the project's own pytest options aside |
 | Test runs one model may ask for in one review | 3 |
-| Verifier: the model that writes the reproduction for a critical candidate | `claude-opus-5-5`, through the Anthropic API |
+| Verifier: the model that writes the reproduction for a critical candidate | `claude-opus-5-6`, through the Anthropic API |
 
 Three rules hold whatever the file says:
 

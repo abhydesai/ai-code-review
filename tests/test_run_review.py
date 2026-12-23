@@ -21,7 +21,7 @@ from tests.made_up_models import MadeUpModels, findings_answer
 from tests.temporary_git_repo import commit_files, start_repo
 
 PYTHON = shlex.quote(sys.executable)
-VERIFIER = "claude-opus-5-5"
+VERIFIER = "claude-opus-5-6"
 RIGHT = "def add(a, b):\n    return a + b\n"
 WRONG = "def add(a, b):\n    return a - b\n"
 NO_RUNNER = 'reviewers = ["model-a"]\ntest_commands = ["no-such-runner"]\n'

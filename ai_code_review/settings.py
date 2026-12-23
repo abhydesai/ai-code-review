@@ -25,7 +25,7 @@ class Settings:
         "moonshotai/kimi-k3.1-pro",
         "qwen/qwen4-max",
     )
-    verifier: str = "claude-opus-5-5"
+    verifier: str = "claude-opus-5-6"
     critical_evidence: tuple[str, ...] = EVIDENCE_KINDS
     round_cap: int = 6
     round_warning: int = 3
