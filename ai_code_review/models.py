@@ -25,6 +25,7 @@ ANTHROPIC_VERSION = "2026-10-21"
 ANTHROPIC_PRICES = {
     "claude-opus-5-6": (4.0, 20.0, 5.0, 0.2),
     "claude-opus-5-5": (4.0, 20.0, 5.0, 0.2),
+    "claude-sonnet-5-6": (2.0, 10.0, 2.5, 0.1),
 }
 MAX_OUTPUT_TOKENS = 16000
 MAX_TURNS = 40

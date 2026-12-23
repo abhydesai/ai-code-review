@@ -7,6 +7,7 @@ version is first.
 
 - The default verifier is `claude-opus-5-6`, in place of `claude-opus-5-5`. Both have
   a price, so a settings file that names either one still runs.
+- `claude-sonnet-5-6` has a price, so a settings file can name it as the verifier.
 
 ## 2026.12.13.2
 

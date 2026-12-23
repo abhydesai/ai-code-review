@@ -160,6 +160,18 @@ def test_cached_tokens_are_costed_at_their_own_prices() -> None:
     assert spending.spent_usd == pytest.approx(5.0 + 0.2)
 
 
+def test_a_sonnet_verifier_is_costed_at_its_own_prices() -> None:
+    usage = {"input_tokens": 1_000_000, "output_tokens": 1_000_000}
+    reply = {
+        "content": [{"type": "text", "text": "ok"}],
+        "stop_reason": "end_turn",
+        "usage": usage,
+    }
+    spending = Spending(cap_usd=100)
+    ask_model(ANTHROPIC, "claude-sonnet-5-6", "s", "p", [], spending, Server(reply))
+    assert spending.spent_usd == pytest.approx(2.0 + 10.0)
+
+
 def test_no_call_is_made_once_the_spending_cap_is_reached() -> None:
     server = Server(_openrouter_tool_call("hello"), _openrouter({"content": "done"}))
     spending = Spending(cap_usd=0.01)
